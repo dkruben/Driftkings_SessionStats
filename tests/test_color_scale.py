@@ -7,7 +7,9 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import color_scale, contract, storage
+from driftkings_sessionstats.color_scale import scale as color_scale
+from driftkings_sessionstats.view import contract
+from driftkings_sessionstats.data import storage
 
 UNAVAILABLE = '#77776F'
 

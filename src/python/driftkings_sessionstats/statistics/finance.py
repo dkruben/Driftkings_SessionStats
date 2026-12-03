@@ -5,7 +5,7 @@ measured zero. Net is signed. Expenses are non-negative magnitudes. Reserve is i
 
 Provenance: 'native' when the stored authoritative net_credits is present, 'derived' when net is computed from gross
 and all three expenses, None when neither is available. Nothing is inferred for a missing component."""
-from . import models
+from ..data import models
 
 EXPENSES = (('repair', 'repair_cost'), ('ammunition', 'ammunition_cost'), ('consumables', 'consumables_cost'))
 RECONCILIATION = ('match', 'mismatch', 'native_only', 'derived_only', 'unavailable')

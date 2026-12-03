@@ -8,7 +8,8 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import models, ratings, statistics, storage
+from driftkings_sessionstats.data import models, storage
+from driftkings_sessionstats.statistics import ratings, metrics as statistics
 from fixtures import NOW, record
 
 EXPECTED_A = {  # vehicle 101, synthetic
@@ -198,9 +199,10 @@ class DisabledStateTests(unittest.TestCase):
     def test_production_modules_never_call_the_synthetic_policy_entry_point(self):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'python',
                             'driftkings_sessionstats')
-        for name in ('contract.py', 'statistics.py', 'ui_provider.py', 'collector.py', 'storage.py',
-                     'sessions.py', 'models.py', 'color_scale.py'):
-            with open(os.path.join(here, name), 'rb') as stream:
+        for name in (('view', 'contract.py'), ('statistics', 'metrics.py'), ('view', 'ui_provider.py'),
+                     ('core', 'collector.py'), ('data', 'storage.py'), ('statistics', 'sessions.py'),
+                     ('data', 'models.py'), ('color_scale', 'scale.py')):
+            with open(os.path.join(here, *name), 'rb') as stream:
                 self.assertNotIn(b'calculate_with_policy', stream.read(), name)
 
 

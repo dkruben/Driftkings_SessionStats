@@ -7,8 +7,10 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import dgi_ui, ratings, storage
-from driftkings_sessionstats.collector import BattleCollector
+from driftkings_sessionstats.view import dgi_ui
+from driftkings_sessionstats.statistics import ratings
+from driftkings_sessionstats.data import storage
+from driftkings_sessionstats.core.collector import BattleCollector
 from fixtures import NOW, record
 from test_ui_provider import attach_owner
 

@@ -6,7 +6,7 @@ import os
 import re
 import time
 
-from . import models, storage
+from ..data import models, storage
 
 FIELDS = {
     'wn8': ('damage', 'frags', 'spots', 'defence', 'win_rate'),

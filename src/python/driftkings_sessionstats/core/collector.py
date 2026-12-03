@@ -1,13 +1,11 @@
 """Account-scoped result collection, independent of the GUI and transport."""
-import logging
 import time
 from timeit import default_timer
 
-from . import models, storage
-from .battle_adapter import IgnoredResult
-from .sessions import Sessions
-
-LOG = logging.getLogger('[Driftkings SessionStats]')
+from ..data import models, storage
+from ..native.battle_adapter import IgnoredResult
+from ..statistics.sessions import Sessions
+from .log import LOG
 # Consecutive retries of a busy or failed unit before the collector waits for a new trigger (login or result).
 RETRY_LIMIT = 5
 # Delays in seconds for successive busy or failed units. The host callback scheduler applies them.

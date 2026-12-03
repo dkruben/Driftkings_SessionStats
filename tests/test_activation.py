@@ -10,7 +10,8 @@ import tempfile
 import types
 import unittest
 
-from driftkings_sessionstats import activation, models, storage
+from driftkings_sessionstats.core import activation
+from driftkings_sessionstats.data import models, storage
 
 class Namespace(object):
     def __init__(self, **fields):
@@ -73,7 +74,7 @@ class NativeActivationTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root)
         messages = []
         import logging
-        from driftkings_sessionstats.collector import LOG
+        from driftkings_sessionstats.core.log import LOG
 
         class Capture(logging.Handler):
             def emit(self, record):

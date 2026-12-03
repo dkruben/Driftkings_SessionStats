@@ -7,7 +7,10 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import battle_adapter, contract, finance, models, sessions, storage
+from driftkings_sessionstats.native import battle_adapter
+from driftkings_sessionstats.view import contract
+from driftkings_sessionstats.statistics import finance, sessions
+from driftkings_sessionstats.data import models, storage
 from fixtures import NOW, TABLES, record
 from test_collector import adapter, event_args, result
 
@@ -345,8 +348,8 @@ class MalformedOptionalTests(unittest.TestCase):
 
 class FinanceBridgeTests(unittest.TestCase):
     def setUp(self):
-        from driftkings_sessionstats import dgi_ui
-        from driftkings_sessionstats.collector import BattleCollector
+        from driftkings_sessionstats.view import dgi_ui
+        from driftkings_sessionstats.core.collector import BattleCollector
         from test_ui_provider import attach_owner
         self.root = tempfile.mkdtemp(prefix='dss-finance-bridge-')
         self.addCleanup(shutil.rmtree, self.root)
@@ -367,7 +370,7 @@ class FinanceBridgeTests(unittest.TestCase):
         return self.provider.request('finance', args, self.resets)
 
     def test_finance_is_registered_and_routed_with_the_existing_contract(self):
-        from driftkings_sessionstats import ui_provider
+        from driftkings_sessionstats.view import ui_provider
         self.assertIn('finance', ui_provider.OPTIONS)
         payload = self.request(period='24h')
         self.assertEqual(payload['operation'], 'finance')

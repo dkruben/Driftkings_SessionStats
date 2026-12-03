@@ -4,8 +4,9 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import dgi_ui, partitioned, storage
-from driftkings_sessionstats.collector import BattleCollector
+from driftkings_sessionstats.view import dgi_ui
+from driftkings_sessionstats.data import partitioned, storage
+from driftkings_sessionstats.core.collector import BattleCollector
 from fixtures import NOW, record
 
 

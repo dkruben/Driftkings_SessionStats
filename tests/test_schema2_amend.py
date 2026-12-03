@@ -8,8 +8,10 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import collector as collector_module
-from driftkings_sessionstats import contract, migration, models, partitioned, sessions, storage, ui_provider
+from driftkings_sessionstats.core import collector as collector_module
+from driftkings_sessionstats.view import contract, ui_provider
+from driftkings_sessionstats.data import migration, models, partitioned, storage
+from driftkings_sessionstats.statistics import sessions
 from fixtures import NOW, TABLES, record
 
 DAY = 86400

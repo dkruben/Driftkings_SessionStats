@@ -1,8 +1,9 @@
 """Optional DGI Hangar transport. The collector has no DGI imports."""
 import re
 
-from . import dgi_contract, storage
-from .collector import LOG
+from ..core.log import LOG
+from ..data import storage
+from . import dgi_contract
 from .ui_provider import OPTIONS, UIDataProvider
 
 VIEW = 'DriftkingsSessionStats'

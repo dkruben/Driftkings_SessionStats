@@ -1,6 +1,6 @@
 import unittest
 
-from driftkings_sessionstats import models, storage
+from driftkings_sessionstats.data import models, storage
 from fixtures import NOW, record
 
 

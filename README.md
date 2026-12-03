@@ -26,4 +26,4 @@ py -2.7 tools\build_wotmod.py build --version 0.1.0-alpha.11-finance.1   # candi
 | `docs/ARCHIVE_INDEX.md` | where old candidates, evidence and research were moved |
 | `docs/BATTLE_COLLECTOR.md` | native battle-results contract analysis (Portuguese, historical) |
 
-Source layout: `src/python` (flat package `driftkings_sessionstats`), `src/gameface`, `tests`, `tools`, `prototype`.
+Source layout: `src/python` (package `driftkings_sessionstats` with `core`, `data`, `native`, `statistics`, `view`, `color_scale`), `src/gameface`, `tests`, `tools`, `prototype`.

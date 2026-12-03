@@ -13,9 +13,11 @@ import tempfile
 import unittest
 from collections import namedtuple
 
-from driftkings_sessionstats import finance, native_economics, models, storage
-from driftkings_sessionstats.collector import BattleCollector
-from driftkings_sessionstats.battle_adapter import IgnoredResult
+from driftkings_sessionstats.statistics import finance
+from driftkings_sessionstats.native import native_economics
+from driftkings_sessionstats.data import models, storage
+from driftkings_sessionstats.core.collector import BattleCollector
+from driftkings_sessionstats.native.battle_adapter import IgnoredResult
 from test_collector import Bundle, Controller, Event, NOW, Reusable, Scheduler, adapter, result
 
 Avatar = namedtuple('Avatar', 'accountDBID')

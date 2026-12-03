@@ -1,7 +1,7 @@
 """UTC session selection over normalized records."""
 import time
 
-from .models import TEXT, time_value
+from ..data.models import TEXT, time_value
 
 WINDOWS = {'6h': 21600, '24h': 86400, '7d': 604800}
 

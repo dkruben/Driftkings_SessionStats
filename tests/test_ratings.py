@@ -4,7 +4,8 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import models, ratings, storage
+from driftkings_sessionstats.data import models, storage
+from driftkings_sessionstats.statistics import ratings
 from fixtures import WN8, WNX, record
 
 

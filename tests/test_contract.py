@@ -2,7 +2,9 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import contract, sessions, storage
+from driftkings_sessionstats.view import contract
+from driftkings_sessionstats.statistics import sessions
+from driftkings_sessionstats.data import storage
 from fixtures import NOW, TABLES, record
 
 

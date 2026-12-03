@@ -1,6 +1,6 @@
 import unittest
 
-from driftkings_sessionstats.sessions import Sessions, WINDOWS
+from driftkings_sessionstats.statistics.sessions import Sessions, WINDOWS
 from fixtures import NOW, record
 
 

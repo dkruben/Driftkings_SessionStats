@@ -6,8 +6,8 @@ import tempfile
 import types
 import unittest
 
-from driftkings_sessionstats import storage
-from driftkings_sessionstats.collector import BattleCollector
+from driftkings_sessionstats.data import storage
+from driftkings_sessionstats.core.collector import BattleCollector
 from fixtures import NOW
 from test_collector import Event, Scheduler, event_args, result
 

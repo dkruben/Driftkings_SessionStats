@@ -4,7 +4,10 @@ import errno
 import os
 import re
 
-from . import color_scale, contract, models, ratings, storage
+from ..color_scale import scale as color_scale
+from ..data import models, storage
+from ..statistics import ratings
+from . import contract
 
 PERIODS = ('current', '6h', '24h', '7d')
 OPTIONS = {

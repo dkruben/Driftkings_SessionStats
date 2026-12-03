@@ -1,5 +1,6 @@
 """Bounded, transport-independent payloads for the approved prototype screens."""
-from . import finance as finance_engine, models, ratings, statistics, storage
+from ..data import models, storage
+from ..statistics import finance as finance_engine, metrics as statistics, ratings
 
 SCHEMA_VERSION = 1
 # Reserve room for a future DGI envelope.

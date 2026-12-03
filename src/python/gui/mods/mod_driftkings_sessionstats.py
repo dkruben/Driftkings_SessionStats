@@ -4,12 +4,13 @@ import logging
 import re
 from xml.etree import ElementTree
 
-from driftkings_sessionstats import activation
-from driftkings_sessionstats.battle_adapter import BattleAdapter
-from driftkings_sessionstats import economic_diagnostic
-from driftkings_sessionstats import native_economics
-from driftkings_sessionstats.collector import BattleCollector, LOG
-from driftkings_sessionstats.models import label
+from driftkings_sessionstats.core import activation
+from driftkings_sessionstats.native.battle_adapter import BattleAdapter
+from driftkings_sessionstats.native import economic_diagnostic
+from driftkings_sessionstats.native import native_economics
+from driftkings_sessionstats.core.collector import BattleCollector
+from driftkings_sessionstats.core.log import LOG
+from driftkings_sessionstats.data.models import label
 
 _collector = None
 _ui = None
@@ -185,7 +186,7 @@ def init():
 
     else:
         try:
-            from driftkings_sessionstats.dgi_ui import HangarUI
+            from driftkings_sessionstats.view.dgi_ui import HangarUI
             interface = HangarUI(_collector, _vehicle_metadata)
             if interface.start():
                 _ui = interface

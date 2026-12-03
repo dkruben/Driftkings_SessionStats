@@ -8,12 +8,14 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import contract, migration, partitioned, sessions, storage
+from driftkings_sessionstats.view import contract
+from driftkings_sessionstats.data import migration, partitioned, storage
+from driftkings_sessionstats.statistics import sessions
 from fixtures import NOW, TABLES, record
 
 
 def partitioned_unknown(row):
-    from driftkings_sessionstats import models
+    from driftkings_sessionstats.data import models
     return models.unknown_fields(row)
 
 
@@ -222,7 +224,7 @@ class InterruptionAndConcurrencyTests(Base):
         self.assertEqual(len(history.load()), 2)
 
     def test_busy_retries_use_bounded_delays(self):
-        from driftkings_sessionstats.collector import BattleCollector, RETRY_DELAYS, RETRY_LIMIT
+        from driftkings_sessionstats.core.collector import BattleCollector, RETRY_DELAYS, RETRY_LIMIT
         history, store = self.store_for('NA', '7')
         history.upsert(record(1))
         history.accept(record(2))

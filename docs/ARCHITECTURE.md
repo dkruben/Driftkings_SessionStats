@@ -2,22 +2,40 @@
 
 SessionStats collects the player's personal battle results from the native client, stores them per realm and account,
 computes statistics (WN8, a disabled WNX engine, finance), and shows them in a Gameface hangar panel through DGI.
-The Python package is flat on purpose: module names are import paths used by the entry module, the build and the tests.
+Module placement is organisational only (Phase 13C): no algorithm was rewritten and no module was split.
 
-## Modules (`src/python/driftkings_sessionstats/`)
+## Packages (`src/python/driftkings_sessionstats/`)
 
-| Responsibility | Modules |
+```
+driftkings_sessionstats/
+  __init__.py
+  core/          collector.py  activation.py  log.py
+  data/          models.py  storage.py  partitioned.py  migration.py  records.py
+  native/        battle_adapter.py  native_economics.py  economic_diagnostic.py
+  statistics/    metrics.py  ratings.py  sessions.py  finance.py
+  view/          contract.py  dgi_contract.py  dgi_ui.py  ui_provider.py
+  color_scale/   scale.py  colors_default.json
+src/python/gui/mods/mod_driftkings_sessionstats.py     game entry (path unchanged)
+```
+
+| Package | Responsibility |
 |---|---|
-| Entry and lifecycle | `gui/mods/mod_driftkings_sessionstats.py` (game entry), `collector.py` (account-scoped collection, owns `LOG`), `activation.py` (activation policy, pure logic) |
-| Native integration | `battle_adapter.py` (personal slice of the native results), `native_economics.py` (applied gross and expenses from the processed native representation), `economic_diagnostic.py` (one-shot capture, disabled by default) |
-| Storage | `storage.py` (Schema 1 and the façade; recoverable JSON), `partitioned.py` (Schema 2 partitioned store), `migration.py` (resumable Schema 1 to Schema 2), `records.py` (merge rules shared by both schemas), `models.py` (validation at ingestion; leaf module) |
-| Statistics | `statistics.py`, `ratings.py` (expected-value tables, WN8, WNX engine, policy `CONFIRMED_WNX_POLICY = None`), `sessions.py` |
-| Finance | `finance.py` (derivation, reconciliation, matched aggregation; net is derived from gross and expenses) |
-| Bridge | `contract.py` (bounded JSON payloads), `ui_provider.py` (read-side snapshot and operations), `dgi_ui.py` (DGI hangar transport, imported lazily), `dgi_contract.py` (verification of the DGI surface consumed) |
-| Configuration | `color_scale.py` (classification scales and colours), `colors_default.json` (compiled into the package as `colors_default.pyc` by the build) |
+| `core` | `collector.py` (account-scoped collection), `activation.py` (activation policy, pure logic), `log.py` (the shared `LOG`, logger name `[Driftkings SessionStats]`) |
+| `data` | `storage.py` (Schema 1 and the façade; recoverable JSON), `partitioned.py` (Schema 2 partitioned store), `migration.py` (resumable Schema 1 to Schema 2), `records.py` (merge rules shared by both schemas), `models.py` (validation at ingestion; leaf module) |
+| `native` | `battle_adapter.py` (personal slice of the native results), `native_economics.py` (applied gross and expenses from the processed native representation), `economic_diagnostic.py` (one-shot capture, disabled by default) |
+| `statistics` | `metrics.py` (former `statistics.py`), `ratings.py` (expected-value tables, WN8, WNX engine, policy `CONFIRMED_WNX_POLICY = None`), `sessions.py`, `finance.py` (derivation, reconciliation, matched aggregation; net is derived from gross and expenses) |
+| `view` | `contract.py` (bounded JSON payloads), `ui_provider.py` (read-side snapshot and operations), `dgi_ui.py` (DGI hangar transport, imported lazily), `dgi_contract.py` (verification of the DGI surface consumed) |
+| `color_scale` | `scale.py` (former `color_scale.py`: classification scales and colours), `colors_default.json` (compiled into the package as `color_scale/colors_default.pyc` by the build) |
 
-Import direction: `models` is the leaf. `storage` imports `partitioned` and `migration` lazily to avoid a cycle.
-`color_scale` and `dgi_ui` import `LOG` from `collector`.
+Import direction (enforced by `tests/test_packages.py`): `data` imports no other package and is the leaf; `statistics` and
+`native` import only `data`; `core` imports `data`, `native`, `statistics` and its own `log`; `color_scale` imports only
+`core.log`; `view` imports `core`, `data`, `statistics` and `color_scale`. Package `__init__.py` files are docstring-only, so
+importing a package never imports its modules. `data.storage` imports `partitioned` and `migration` lazily (inside methods) to avoid
+a cycle and to keep Schema 1 start-up light. `color_scale.scale` finds the embedded defaults by name relative to its own
+package, so the generated module sits next to it.
+
+Names kept stable for readability: `view.contract` and the tests alias `statistics.metrics` as `statistics` and
+`color_scale.scale` as `color_scale`; the aliases are import-level only.
 
 ## Gameface (`src/gameface/`)
 
@@ -29,7 +47,11 @@ DGI runtime at `coui://gui/gameface/mods/dgi/dgi_runtime.js`; `tools/build_wotmo
 
 The package is a stored ZIP, `net.driftkings.sessionstats.wotmod`: `meta.xml` plus `res/scripts/client/...` (Python 2.7
 bytecode) and `res/gui/...`. The mapping from sources to archive paths is the explicit inventory in
-`tools/build_wotmod.py` (`PY_MODULES`, `GUI_ASSETS`, `GUI_SOURCES`). The archive paths are the runtime contract.
+`tools/build_wotmod.py` (`PY_MODULES`, `GUI_ASSETS`, `GUI_SOURCES`), which lists every package `__init__` explicitly: the
+client's importer does not create namespace packages. The archive carries no readable JSON for the colour defaults; they ship as
+`color_scale/colors_default.pyc`, generated from the workspace JSON. The game entry path, the Gameface resource paths, the DGI
+descriptor and the storage paths are the runtime contract. The internal Python archive paths changed in Phase 13C (the
+sub-package layout), so a package built after 13C is not byte- or path-identical to alpha.10.
 
 ## Data (outside the package)
 

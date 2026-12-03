@@ -1,5 +1,5 @@
 """Read only the personal slice of the native BattleResults controller."""
-from . import models
+from ..data import models
 
 
 class IgnoredResult(ValueError):

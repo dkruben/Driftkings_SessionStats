@@ -40,34 +40,43 @@ GUI_SOURCES = {
     'gui/gen_resources/driftkings.sessionstats.json': 'driftkings.sessionstats.json',
 }
 
-# Explicit inventory. Anything outside these lists is not packaged.
+# Explicit inventory. Anything outside these lists is not packaged. Every package needs its __init__ (compiled to
+# __init__.pyc): the client imports mods with its own importer and does not synthesize namespace packages.
+PY_PACKAGE = 'scripts/client/driftkings_sessionstats/'
 PY_MODULES = (
-    'scripts/client/driftkings_sessionstats/__init__.py',
-    'scripts/client/driftkings_sessionstats/battle_adapter.py',
-    'scripts/client/driftkings_sessionstats/activation.py',
-    'scripts/client/driftkings_sessionstats/collector.py',
-    'scripts/client/driftkings_sessionstats/color_scale.py',
-    'scripts/client/driftkings_sessionstats/contract.py',
-    'scripts/client/driftkings_sessionstats/dgi_contract.py',
-    'scripts/client/driftkings_sessionstats/dgi_ui.py',
-    'scripts/client/driftkings_sessionstats/economic_diagnostic.py',
-    'scripts/client/driftkings_sessionstats/finance.py',
-    'scripts/client/driftkings_sessionstats/models.py',
-    'scripts/client/driftkings_sessionstats/native_economics.py',
-    'scripts/client/driftkings_sessionstats/records.py',
-    'scripts/client/driftkings_sessionstats/partitioned.py',
-    'scripts/client/driftkings_sessionstats/migration.py',
-    'scripts/client/driftkings_sessionstats/ratings.py',
-    'scripts/client/driftkings_sessionstats/sessions.py',
-    'scripts/client/driftkings_sessionstats/statistics.py',
-    'scripts/client/driftkings_sessionstats/storage.py',
-    'scripts/client/driftkings_sessionstats/ui_provider.py',
+    PY_PACKAGE + '__init__.py',
+    PY_PACKAGE + 'core/__init__.py',
+    PY_PACKAGE + 'core/activation.py',
+    PY_PACKAGE + 'core/collector.py',
+    PY_PACKAGE + 'core/log.py',
+    PY_PACKAGE + 'data/__init__.py',
+    PY_PACKAGE + 'data/migration.py',
+    PY_PACKAGE + 'data/models.py',
+    PY_PACKAGE + 'data/partitioned.py',
+    PY_PACKAGE + 'data/records.py',
+    PY_PACKAGE + 'data/storage.py',
+    PY_PACKAGE + 'native/__init__.py',
+    PY_PACKAGE + 'native/battle_adapter.py',
+    PY_PACKAGE + 'native/economic_diagnostic.py',
+    PY_PACKAGE + 'native/native_economics.py',
+    PY_PACKAGE + 'statistics/__init__.py',
+    PY_PACKAGE + 'statistics/finance.py',
+    PY_PACKAGE + 'statistics/metrics.py',
+    PY_PACKAGE + 'statistics/ratings.py',
+    PY_PACKAGE + 'statistics/sessions.py',
+    PY_PACKAGE + 'view/__init__.py',
+    PY_PACKAGE + 'view/contract.py',
+    PY_PACKAGE + 'view/dgi_contract.py',
+    PY_PACKAGE + 'view/dgi_ui.py',
+    PY_PACKAGE + 'view/ui_provider.py',
+    PY_PACKAGE + 'color_scale/__init__.py',
+    PY_PACKAGE + 'color_scale/scale.py',
     'scripts/client/gui/mods/mod_driftkings_sessionstats.py',
 )
 # The colour defaults are compiled into the package from the workspace JSON (the source of truth).
 # The client's mod importer cannot read data files from a .wotmod, so the default ships as a module.
-GENERATED_JSON = 'scripts/client/driftkings_sessionstats/colors_default.json'
-GENERATED_MODULE = 'scripts/client/driftkings_sessionstats/colors_default.py'
+GENERATED_JSON = PY_PACKAGE + 'color_scale/colors_default.json'
+GENERATED_MODULE = PY_PACKAGE + 'color_scale/colors_default.py'
 GUI_ASSETS = (
     'gui/gameface/mods/driftkings_sessionstats/hangar.js',
     'gui/gameface/mods/driftkings_sessionstats/widget.css',
@@ -214,22 +223,41 @@ def verify(version, package):
     return digest
 
 
+def import_names():
+    """Dotted names of every packaged package and module except the game-only entry (it needs the client)."""
+    names = []
+    for rel in PY_MODULES:
+        if not rel.startswith(PY_ARCHIVE_PREFIX + MARKER + '/'):
+            continue
+        dotted = rel[len(PY_ARCHIVE_PREFIX):-3].replace('/', '.')
+        names.append(dotted[:-len('.__init__')] if dotted.endswith('.__init__') else dotted)
+    return names
+
+
 def check_import(package):
-    # Imports the core modules from the archive; the game-only entry module is not imported here.
-    code = ('import sys\n'
-            'sys.path.insert(0, %r)\n'
-            'import driftkings_sessionstats.storage, driftkings_sessionstats.collector\n'
-            'import driftkings_sessionstats.contract, driftkings_sessionstats.ui_provider\n'
-            'import driftkings_sessionstats.dgi_ui, driftkings_sessionstats.ratings\n'
-            'import driftkings_sessionstats.statistics, driftkings_sessionstats.sessions\n'
-            'import driftkings_sessionstats.models, driftkings_sessionstats.battle_adapter\n'
-            'import driftkings_sessionstats.color_scale\n'
-            'import driftkings_sessionstats.activation, driftkings_sessionstats.dgi_contract\n'
-            'import driftkings_sessionstats.finance, driftkings_sessionstats.economic_diagnostic\n'
-            'import driftkings_sessionstats.native_economics\n'
-            'print("archive import ok")\n') % (package + '/res/scripts/client')
+    # Imports every production package and module from the archive, then proves the colour defaults come from the
+    # embedded colors_default module (the archive carries no readable JSON). The entry module is not imported here.
+    with open(source_path(GENERATED_JSON), 'rb') as handle:
+        expected_colors = handle.read().decode('utf-8')
+    root = package + '/res/scripts/client'
+    lines = [
+        'import json, sys',
+        'sys.path.insert(0, %r)' % root,
+        'names = %r' % (import_names(),),
+        'for name in names:',
+        '    __import__(name)',
+        'import driftkings_sessionstats',
+        'assert driftkings_sessionstats.__file__.replace(chr(92), "/").startswith(%r), driftkings_sessionstats.__file__' % root.replace(os.sep, '/'),
+        'from driftkings_sessionstats.color_scale import scale, colors_default',
+        'document, origin = scale._read_default()',
+        'assert origin == "embedded module", origin',
+        'assert document == json.loads(%r), "embedded colour defaults differ from the source JSON"' % expected_colors,
+        'assert json.loads(colors_default.TEXT) == document',
+        'assert scale.parse(document) is not None',
+        'print("archive import ok: %d modules, embedded colour defaults match" % len(names))',
+    ]
     try:
-        subprocess.check_call([sys.executable, '-B', '-c', code])
+        subprocess.check_call([sys.executable, '-B', '-c', '\n'.join(lines) + '\n'])
     except (OSError, subprocess.CalledProcessError) as error:
         fail('archive import check failed: %s' % error)
 

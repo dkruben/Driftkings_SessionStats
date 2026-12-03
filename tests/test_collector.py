@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from collections import namedtuple
 
-from driftkings_sessionstats import partitioned, sessions, storage
-from driftkings_sessionstats.battle_adapter import BattleAdapter, IgnoredResult
-from driftkings_sessionstats.collector import BattleCollector, LOG
+from driftkings_sessionstats.data import partitioned, storage
+from driftkings_sessionstats.statistics import sessions
+from driftkings_sessionstats.native.battle_adapter import BattleAdapter, IgnoredResult
+from driftkings_sessionstats.core.collector import BattleCollector
+from driftkings_sessionstats.core.log import LOG
 from fixtures import NOW
 
 Bundle = namedtuple('Bundle', 'results reusable')

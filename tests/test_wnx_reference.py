@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import unittest
 
-from driftkings_sessionstats import ratings
+from driftkings_sessionstats.statistics import ratings
 from fixtures import record
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)))

@@ -11,8 +11,10 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 
 ## Layout
 
-- `src/python/driftkings_sessionstats/`: flat package (keep module names and imports); `src/python/gui/mods/`: game entry.
-- `src/gameface/`: `hangar.js` (one ES5 file, do not split yet), `widget.css`, DGI descriptor JSON.
+- `src/python/driftkings_sessionstats/`: sub-packages `core`, `data`, `native`, `statistics`, `view`, `color_scale` (tree and
+  import rules in `docs/ARCHITECTURE.md`); `src/python/gui/mods/`: game entry (path unchanged). Do not create empty future packages.
+- `src/gameface/`: `hangar.js` (one ES5 file, do not split yet), `widget.css`, DGI descriptor JSON. The Phase 14A modern UI is
+  implemented but awaits owner visual approval; it is not in any accepted package.
 - `tests/`, `tools/build_wotmod.py` (the only build tool), `prototype/` (visual mockups), `docs/`.
 - `build/` is temporary output and `dist/` holds accepted packages; both are git-ignored.
 - Evidence, old candidates, research and benchmarks live in `E:\DK_Archive\SessionStats` (see `docs/ARCHIVE_INDEX.md`).
@@ -22,7 +24,10 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 
 - Game runtime is Python 2.7. Source must run on 2.7 (tests also run on Python 3). Gameface code is ES5 only.
 - The archive paths and the explicit inventory in `tools/build_wotmod.py` are the runtime contract. Adding a module
-  means adding it to `PY_MODULES` and to `check_import`.
+  means adding it to `PY_MODULES` (every package also needs its `__init__.py` there); the archive import check and
+  `tests/test_packages.py` derive from that inventory. Layer rule: `data` is the leaf and imports nothing from the other packages.
+- The repository is public on GitHub (`dkruben/Driftkings_SessionStats`). Never commit player data, diagnostic captures,
+  `.wotmod` packages or private information; never push, merge or change remote settings without the owner's approval.
 - Do not introduce realm, game-version or build activation gates. The mod works from `mods\<game version>` of any client.
 - Keep Schema 1 and Schema 2 compatibility, account and realm isolation, and the `mods\configs\driftkings_sessionstats`
   storage paths. Never write player data from tests; use temporary directories.

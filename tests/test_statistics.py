@@ -1,6 +1,6 @@
 import unittest
 
-from driftkings_sessionstats import statistics
+from driftkings_sessionstats.statistics import metrics as statistics
 from fixtures import TABLES, record
 
 

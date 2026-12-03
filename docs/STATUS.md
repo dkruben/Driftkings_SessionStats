@@ -5,8 +5,15 @@
 - Version `0.1.0-alpha.10-finance.1`, 306,320 bytes, SHA-256 `304a196aa8b8fd22af25bb5bd8ffdb47c902ba5298869e9ce06e3f5b0ea2e0c3`
   (`dist\alpha.10-finance.1\`). Rollback: `0.1.0-alpha.9-finance.1`, SHA-256 `3612965569cf0cd7dfc2c6c7e8380ff0d38762c14948305378c1b2156b0f70de`.
 - Installed on NA and EU clients under `mods\2.4.2.1` (World of Tanks 2.4.2.1).
-- Phase 13B reorganised the repository without functional change. A build from the new layout is structurally equivalent to the
-  accepted package (see CHANGELOG).
+- Phase 13B reorganised the repository without functional change (structurally equivalent to the accepted package).
+- Phase 14A (commit `7cb4c16`, on the public remote `main`): the modern Gameface UI (`hangar.js`, `widget.css`) is implemented
+  and previewed offline only. **It is not part of the accepted package and has not been built into any candidate; the owner has not
+  approved it visually.** Harness: 85 tests (78 preserved plus 7 presentation tests).
+- Phase 13C (local branch `refactor/13c-internal-packages`, not pushed): the Python package is split into `core`, `data`,
+  `native`, `statistics`, `view` and `color_scale` with no functional change. Verified by 328 Python 2.7 tests, 328 Python 3
+  tests (the original 316 plus 12 package tests each) and the 85 harness tests, and by an isolated, unpromoted verification
+  package (33 entries, 27 modules imported from the archive, embedded colour defaults equal to the source JSON). Internal archive
+  paths changed, so bytecode equivalence with alpha.10 is not claimed. The game was not launched and nothing was installed.
 
 ## Validated
 
@@ -39,5 +46,7 @@
 
 ## Next
 
-Modern UI and Progression are not started.
+Owner visual approval of the Phase 14A UI, then premium Modern UI refinement. Progression is not started.
+The new package layout and the 14A UI have never run in the game: the first candidate built from them needs a runtime check
+(entry import, UI mount, one recorded battle) before it can replace alpha.10.
 Historical validation evidence: `E:\DK_Archive\SessionStats\evidence\` (see `docs/ARCHIVE_INDEX.md`).

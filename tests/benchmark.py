@@ -7,7 +7,9 @@ import shutil
 import tempfile
 import time
 
-from driftkings_sessionstats import contract, ratings, sessions, statistics, storage
+from driftkings_sessionstats.view import contract
+from driftkings_sessionstats.statistics import ratings, sessions, metrics as statistics
+from driftkings_sessionstats.data import storage
 from fixtures import NOW, WN8, WNX, record
 
 SIZES = (0, 1, 100, 1000, 10000, 50000)

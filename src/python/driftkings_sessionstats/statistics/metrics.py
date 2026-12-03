@@ -1,5 +1,6 @@
 """Aggregations shared by overall, vehicle and individual battle views."""
-from . import models, ratings
+from ..data import models
+from . import ratings
 
 
 def _coverage(eligible, total):

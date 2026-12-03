@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from driftkings_sessionstats import partitioned, storage
+from driftkings_sessionstats.data import partitioned, storage
 from fixtures import NOW, record
 
 

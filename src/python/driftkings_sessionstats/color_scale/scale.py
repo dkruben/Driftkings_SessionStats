@@ -17,7 +17,7 @@ import numbers
 import os
 import re
 
-from .collector import LOG
+from ..core.log import LOG
 
 try:
     STRING_TYPES = basestring

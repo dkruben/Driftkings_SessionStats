@@ -25,8 +25,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, 'src', 'python'))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 
-from driftkings_sessionstats import dgi_ui, storage  # noqa: E402
-from driftkings_sessionstats.collector import BattleCollector  # noqa: E402
+from driftkings_sessionstats.view import dgi_ui
+from driftkings_sessionstats.data import storage  # noqa: E402
+from driftkings_sessionstats.core.collector import BattleCollector  # noqa: E402
 from fixtures import record  # noqa: E402
 
 NOW = 1796300000

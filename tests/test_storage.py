@@ -4,7 +4,7 @@ import tempfile
 import threading
 import unittest
 
-from driftkings_sessionstats import storage
+from driftkings_sessionstats.data import storage
 from fixtures import NOW, record
 
 

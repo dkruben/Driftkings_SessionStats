@@ -1,5 +1,5 @@
 """Synthetic battles and published-formula input vectors."""
-from driftkings_sessionstats import models
+from driftkings_sessionstats.data import models
 
 NOW = 1700000000
 HOUR = 3600

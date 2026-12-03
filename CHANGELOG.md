@@ -5,6 +5,13 @@ Established history only. Packages are named `0.1.0-alpha.N[-suffix]`; older can
 
 ## Unreleased
 
+- Internal package refactoring (Phase 13C): `driftkings_sessionstats` is split into `core`, `data`, `native`, `statistics`, `view`
+  and `color_scale` (`statistics.py` became `statistics/metrics.py`, `color_scale.py` became `color_scale/scale.py`, the logger moved
+  to `core/log.py` with the same name). No functional change. The build inventory lists every package `__init__`, the archive
+  import check imports every production module and checks the embedded colour defaults. The game entry path is unchanged;
+  internal archive paths differ from alpha.10. New `tests/test_packages.py`.
+- Modern Gameface UI (Phase 14A): redesigned Overview, Vehicles, History and Finance views and an offline preview. Awaiting owner
+  visual approval; not part of any accepted package.
 - Repository reorganised (Phase 13B): sources under `src/python` and `src/gameface`, one build tool, `tools/test.ps1`, `dist/` for accepted
   packages, documentation added, local Git repository initialised. No functional change. A build of version
   `0.1.0-alpha.10-finance.1` from the new layout has the same 26 archive entries, identical metadata and Gameface assets, and

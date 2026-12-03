@@ -33,7 +33,7 @@ fields, keep the applied variant that was determined, and never raise into the c
 """
 import math
 
-from . import models
+from ..data import models
 
 GROSS_NAMES = ('credits', 'originalCreditsToDraw', 'originalCreditsToDrawSquad')
 EXPENSE_FIELDS = (('repair_cost', 'autoRepairCost'),

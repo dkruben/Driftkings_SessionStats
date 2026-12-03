@@ -9,7 +9,9 @@ import shutil
 import tempfile
 import unittest
 
-from driftkings_sessionstats import battle_adapter, collector, economic_diagnostic as diag, models, storage
+from driftkings_sessionstats.native import battle_adapter, economic_diagnostic as diag
+from driftkings_sessionstats.core import collector
+from driftkings_sessionstats.data import models, storage
 from fixtures import NOW
 from test_collector import Event, Scheduler, adapter, event_args, result
 
@@ -261,7 +263,7 @@ class ProbeTests(unittest.TestCase):
 
     def test_source_contains_no_network_or_native_entry_points(self):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'python',
-                            'driftkings_sessionstats', 'economic_diagnostic.py')
+                            'driftkings_sessionstats', 'native', 'economic_diagnostic.py')
         source = read_bytes(here).decode('utf-8')
         for token in ('socket', 'urllib', 'httplib', 'requests', 'BigWorld', 'collectReplayRecordMap(',
                       'setBattleResultsConfig(', 'g_playerEvents', 'init()', 'import battle_results'):

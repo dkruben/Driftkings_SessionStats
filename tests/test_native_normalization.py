@@ -5,7 +5,9 @@ not recovered runtime values. The stored battle of that arena is not reconstruct
 """
 import unittest
 
-from driftkings_sessionstats import finance, models, native_economics as ne
+from driftkings_sessionstats.statistics import finance
+from driftkings_sessionstats.data import models
+from driftkings_sessionstats.native import native_economics as ne
 from test_collector import Bundle, Controller, NOW, adapter, result
 from test_native_economics import Iter, Leaf, NativePersonal, NativeReusable, native_reusable, six, standard_values
 
