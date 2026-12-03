@@ -32,3 +32,7 @@ wnxexp*.json
 
 # Local tool settings
 .claude/
+
+# Local-only visual references and comparison sheets (they contain third-party reference artwork; never publish)
+prototype/modern_reference/
+prototype/ui_preview_screens/14c/comparisons/

@@ -29,6 +29,10 @@
   `prototype/modern_reference/`, untracked) and reviewed against the design. **Runtime validation is pending; no runtime
   candidate exists. Alpha.10 remains the accepted runtime baseline.**
 
+- Reference artwork and comparison sheets are local-only and untracked (`.gitignore`). Four early comparison sheets
+  (`cmp1.png` to `cmp4.png`) were published in commit `c91cbe3`; they were removed from tracking afterwards, but remain
+  reachable through that historical commit (history was not rewritten).
+
 ## Validated
 
 - Schema 2 partitioned storage, with a migration validated on NA; Schema 1 remains readable.

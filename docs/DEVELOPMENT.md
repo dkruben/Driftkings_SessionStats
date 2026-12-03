@@ -59,6 +59,9 @@ python prototype\build_ui_preview.py        # writes prototype\ui_preview.html (
 Open it in a browser; URL parameters `scenario`, `view`, `period`, `scale`, `open` select the state (`scroll=N` scrolls the panel
 content, `measure=1` overlays the list of clipped labels). Package images are embedded as data URIs from the same files. It renders in Chromium,
 not Gameface, and its screenshots are in `prototype\ui_preview_screens\`.
+Visual references (`prototype/modern_reference/`) and the side-by-side comparison sheets
+(`prototype/ui_preview_screens/14c/comparisons/`) are local-only: they contain third-party reference artwork, are listed in
+`.gitignore` and must not be committed. The standalone synthetic UI screenshots in `prototype/ui_preview_screens/` are tracked.
 
 ## Accepted packages
 
