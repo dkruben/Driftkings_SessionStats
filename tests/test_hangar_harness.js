@@ -1726,6 +1726,52 @@ test('refinement: finance headline cards state how many battles each value cover
     assert.equal(statCard(h, 'Gross income').children[0].textContent, 'Gross income', 'label stays first');
 });
 
+test('summary freshness: the period summary and footer never show a count from an older revision, instance or account', async () => {
+    const summaryText = h => nodesWith(h, 'dss-period-summary')[0].textContent;
+    const footer = h => nodesWith(h, 'dss-footer-text')[0].textContent;
+    // A newer revision drops the cached count until the refetched overview replaces it.
+    let h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    assert.equal(summaryText(h), '4 battles');
+    h.invalidate(5);
+    assert.equal(summaryText(h), '', 'the old count is not shown while the new revision loads');
+    assert.equal(footer(h), 'WNX unavailable');
+    h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { battles: 9 }), '5'));
+    assert.equal(summaryText(h), '9 battles');
+    // A new instance (the view was recreated) starts with no count.
+    h.changeInstance('hangar#7', 2);
+    assert.equal(summaryText(h), '', 'a new instance never inherits the previous count');
+    assert.equal(footer(h), 'WNX unavailable');
+    // An account that becomes unavailable drops the count and keeps it dropped.
+    h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    h.invalidate(6, false);
+    assert.equal(summaryText(h), '');
+    assert.equal(footer(h), 'WNX unavailable');
+    // An account_unavailable response to a later request does the same.
+    h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), { ok: false, error: 'account_unavailable' });
+    assert.equal(summaryText(h), '');
+    // A reset drops the count of the previous session; a period change never reuses another period's count.
+    h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-reset', 'Reset current session'));
+    clickNode(nodeByText(h, 'dss-confirm-go', 'Reset session'));
+    h.respond(last(h), { revision: '2', as_of: 1700000001,
+        session: { type: 'current', started_at: 1700000001, generated_at: 1700000001 } });
+    assert.equal(summaryText(h), '', 'the pre-reset count is gone until the refreshed overview arrives');
+    h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { battles: 0 }), '2'));
+    assert.equal(summaryText(h), '0 battles');
+    clickNode(nodeByText(h, 'dss-period', '7D'));
+    assert.equal(summaryText(h), 'Battles in the last 7 days');
+});
+
 async function run() {
     let failures = 0;
     for (const item of tests) {

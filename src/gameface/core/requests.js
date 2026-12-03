@@ -158,6 +158,7 @@
         resetDesire = null;
         confirming = false;
         resetNotice = 'done';
+        forgetSummary();   // the session was reset: the previous count no longer applies
         latest = Math.max(latest, Number(revision));
         dirty = true;
         panelDirty = true;
@@ -170,7 +171,7 @@
         if (!data.ok) { err = 'request_failed'; }
         else if (value && (value.ok === false || value.error)) { err = value.error || 'request_failed'; }
         if (err === 'account_unavailable') {
-            available = false; dirty = false; panelResult = null; resetDesire = null; confirming = false;
+            available = false; dirty = false; panelResult = null; resetDesire = null; confirming = false; forgetSummary();
             render('Loading…', null, false);
             hide('account_unavailable');
             return;

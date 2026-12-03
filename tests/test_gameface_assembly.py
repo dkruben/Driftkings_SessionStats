@@ -21,7 +21,7 @@ CSS = build_wotmod.GAMEFACE_ARCHIVE + 'widget.css'
 # Output pin. Phase 14B pinned the Phase 14A bytes (a6ceae45..., fe1c20fc...). Phase 14C changes the Gameface output on
 # purpose (premium UI), so these two values were updated deliberately; every assembly and determinism check below is kept.
 PIN = {
-    JS: ('1f375b5f25a261197a4d8a1a9dabe6640141061ac19c0aab80688a0b9fb03d80', 76439),
+    JS: ('99983dc3d2b882fbb306cd80b9cbf210213d48ab557103056ad51edff6b5d478', 77205),
     CSS: ('6e791401a176a488ea47cc0230fe7f54ca23e8c3b5de46d17aa307ebf939a3cf', 32404),
 }
 

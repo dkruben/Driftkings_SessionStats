@@ -4,7 +4,7 @@
             cancelInflight();
             ready = false; instance = null; latest = -1; available = true; dirty = false;
             panelResult = null; panelDirty = false; panelError = null; resetDesire = null; resetNotice = null;
-            confirming = false; offset = 0;
+            confirming = false; offset = 0; forgetSummary();
             resId = snapshot.resId;
             if (!snapshot.present) { present = false; hide('view_absent'); return; }
         }
@@ -20,7 +20,7 @@
         if (instance !== ack.instance_id) {
             cancelInflight();
             instance = ack.instance_id; latest = -1; available = true; dirty = true;
-            panelResult = null; panelDirty = false;
+            panelResult = null; panelDirty = false; forgetSummary();
             log('mounted instance=' + instance);
             render('Loading…', null, false);
         }
@@ -29,6 +29,7 @@
         if (envelope && envelope.v === 1 && data && data.instance_id === instance) {
             if (envelope.type === 'sessionstats.invalidate' && Number(data.revision) > latest) {
                 latest = Number(data.revision);
+                forgetSummary();   // newer data exists (or the account is gone): the cached count belongs to an older revision
                 available = data.account_available === true;
                 dirty = available;
                 panelDirty = available;

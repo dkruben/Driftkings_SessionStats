@@ -11,21 +11,23 @@
   `5ee5a670b09023312a5b8ca7bf8831db57b00103aa80948e68bd99d16b27ff63`, in `E:\DK_TMP\SessionStats\verify-phase13c`). **That package
   is not an accepted candidate and was never installed or run in the game; the owner has not approved the UI visually.** The
   accepted package remains alpha.10, which predates the modern UI.
-- Phase 13C (merged and pushed: `main` and `origin/main` are at `ace26dc`, the branch `refactor/13c-internal-packages` is kept):
+- Phase 13C (merged): the branch `refactor/13c-internal-packages` is kept:
   the Python package is split into `core`, `data`, `native`, `statistics`, `view` and `color_scale` with no functional change.
   Verified by 328 Python 2.7 tests, 328 Python 3 tests and the 85 harness tests, and by the isolated verification package
   above (33 entries, 27 modules imported from the archive, embedded colour defaults equal to the source JSON). Internal archive
   paths changed, so bytecode equivalence with alpha.10 is not claimed.
-- Phase 14B (local branch `refactor/14b-gameface-source`, not pushed): the Gameface sources are organised into fragments under
+- Phase 14B (merged): the Gameface sources are organised into fragments under
   `src/gameface` and assembled by `tools/build_wotmod.py` into the unchanged runtime files. The assembled `hangar.js` and
   `widget.css` are byte-identical to the Phase 14A files (SHA-256 `a6ceae45…368f`, `fe1c20fc…a063`), the offline preview HTML is
   byte-identical and ten preview renders are pixel-identical. 343 tests per Python run and 85 harness tests pass. No
   package was built for release, nothing was installed and the game was not launched.
 
-- Phase 14C (local branch `feature/14c-premium-ui`, not pushed): premium Gameface UI with 35 local PNG assets, a tick-ring
-  win-rate gauge (refined: continuous ring, DK emblem, outline icons, segmented tabs), a distinct WN8 card, expense distribution bar and the four views redesigned. Previewed offline only
-  (`prototype/ui_preview_screens/14c/`, Chromium). **Awaiting owner visual approval; no runtime candidate exists.** The
-  reference images listed in the brief (`prototype/modern_reference/`) were not present, so the design follows the written brief.
+- Phase 14C (visually approved and pushed as `feature/14c-premium-ui`; not yet merged; integration awaits the final technical
+  review): premium Gameface UI with 35 local PNG assets, a continuous win-rate ring, DK emblem, outline icons, segmented tabs, a
+  distinct WN8 card, an expense distribution bar and the four views redesigned. Previewed offline only
+  (`prototype/ui_preview_screens/14c/`, Chromium). The original reference images were restored (kept local under
+  `prototype/modern_reference/`, untracked) and reviewed against the design. **Runtime validation is pending; no runtime
+  candidate exists. Alpha.10 remains the accepted runtime baseline.**
 
 ## Validated
 
@@ -58,8 +60,7 @@
 
 ## Next
 
-Owner visual approval of the Phase 14C premium UI (screenshots in `prototype/ui_preview_screens/14c/`); only then a runtime
-candidate. Progression is not started.
+Runtime validation of the approved Phase 14C UI (a candidate build, then entry import, UI mount and one recorded battle). Progression is not started.
 The new Python package layout and the 14A UI have never run in the game: the first candidate built from them needs a runtime
 check (entry import, UI mount, one recorded battle) before it can replace alpha.10.
 Historical validation evidence: `E:\DK_Archive\SessionStats\evidence\` (see `docs/ARCHIVE_INDEX.md`).

@@ -611,6 +611,7 @@ function mount(window, source) {
         resetDesire = null;
         confirming = false;
         resetNotice = 'done';
+        forgetSummary();   // the session was reset: the previous count no longer applies
         latest = Math.max(latest, Number(revision));
         dirty = true;
         panelDirty = true;
@@ -623,7 +624,7 @@ function mount(window, source) {
         if (!data.ok) { err = 'request_failed'; }
         else if (value && (value.ok === false || value.error)) { err = value.error || 'request_failed'; }
         if (err === 'account_unavailable') {
-            available = false; dirty = false; panelResult = null; resetDesire = null; confirming = false;
+            available = false; dirty = false; panelResult = null; resetDesire = null; confirming = false; forgetSummary();
             render('Loading…', null, false);
             hide('account_unavailable');
             return;
@@ -640,7 +641,7 @@ function mount(window, source) {
             cancelInflight();
             ready = false; instance = null; latest = -1; available = true; dirty = false;
             panelResult = null; panelDirty = false; panelError = null; resetDesire = null; resetNotice = null;
-            confirming = false; offset = 0;
+            confirming = false; offset = 0; forgetSummary();
             resId = snapshot.resId;
             if (!snapshot.present) { present = false; hide('view_absent'); return; }
         }
@@ -656,7 +657,7 @@ function mount(window, source) {
         if (instance !== ack.instance_id) {
             cancelInflight();
             instance = ack.instance_id; latest = -1; available = true; dirty = true;
-            panelResult = null; panelDirty = false;
+            panelResult = null; panelDirty = false; forgetSummary();
             log('mounted instance=' + instance);
             render('Loading…', null, false);
         }
@@ -665,6 +666,7 @@ function mount(window, source) {
         if (envelope && envelope.v === 1 && data && data.instance_id === instance) {
             if (envelope.type === 'sessionstats.invalidate' && Number(data.revision) > latest) {
                 latest = Number(data.revision);
+                forgetSummary();   // newer data exists (or the account is gone): the cached count belongs to an older revision
                 available = data.account_available === true;
                 dirty = available;
                 panelDirty = available;
@@ -1315,6 +1317,14 @@ function mount(window, source) {
         var wn8 = footerSummary.wn8 || {};
         return 'Rating coverage: WN8* ' + formatNumber(wn8.eligible_battles) + '/' + formatNumber(wn8.total_battles) +
             ' battles \u00b7 ' + (ratingValue(footerSummary.wnx) === null ? 'WNX unavailable' : 'WNX');
+    }
+
+    // The summary cache (footer line and period summary) is dropped at every boundary where its numbers could belong to another
+    // account, instance, revision or session; the next Overview response repopulates it. No request is made here.
+    function forgetSummary() {
+        footerSummary = null; footerPeriod = null;
+        periodSummary.textContent = periodSummaryText();   // also covers boundaries that do not re-render the panel
+        footerText.textContent = footerLine();
     }
 
     // The period summary gives the real battle count of the selected window (once its Overview has loaded) and says

@@ -37,6 +37,14 @@
             ' battles \u00b7 ' + (ratingValue(footerSummary.wnx) === null ? 'WNX unavailable' : 'WNX');
     }
 
+    // The summary cache (footer line and period summary) is dropped at every boundary where its numbers could belong to another
+    // account, instance, revision or session; the next Overview response repopulates it. No request is made here.
+    function forgetSummary() {
+        footerSummary = null; footerPeriod = null;
+        periodSummary.textContent = periodSummaryText();   // also covers boundaries that do not re-render the panel
+        footerText.textContent = footerLine();
+    }
+
     // The period summary gives the real battle count of the selected window (once its Overview has loaded) and says
     // which window it is only where the button text does not ("Current Session" is already the pressed button).
     function periodSummaryText() {
