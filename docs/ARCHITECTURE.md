@@ -90,6 +90,33 @@ Player data lives in the game installation, not in this repository:
 store: `schema.json` marker, `index.json`, `keys\`, `partitions\YYYY-MM\`, `pending\`), `cache\wn8_expected.json`, and
 `diagnostic\` (only while an activation file exists). Realms and accounts are isolated by path.
 
+## Adaptive panel placement (Phase 15C.8)
+
+`core/layout.js` holds two pure-ish helpers and `core/placement.js` applies them; there is no polling, no extra request and no
+DOM-scanning framework (one carousel lookup per layout pass, triggered by the existing resize, mutation and ResizeObserver hooks).
+
+1. `measure()` (unchanged) finds the mission column through its `HangarScreen_userMissions_` class and returns the card position:
+   left = the column's left edge, top = below the last visible member and the Marks of Gun card.
+2. `carouselState()` finds the vehicle carousel the way the native 15C.3 probe did: a node with `data-test-id="vehicle-carousel"`,
+   `aria-label="Vehicle carousel"` or a `Page_carousel_` class that has the carousel controls beside it, spanning at least half the
+   viewport in its lower half. Result: `found` (one reliable strip, with its real rectangle), `hidden` (the only corroborated
+   candidate takes no space) or `unknown` (nothing, an ambiguous pair or an invalid rectangle). It never guesses.
+3. `panelGeometry()` computes the rectangle in px from the logical unit (the native scaled rem): right edge = card left - 8 units;
+   width = min(900 units, room to the 8 unit viewport margin); bottom = viewport - 8 units, and, for a `found` carousel that
+   overlaps the panel span, carousel top - 12 units; height = min(600 units, bottom - top limit); top = min(card top, bottom - height),
+   so a panel too tall for the room under the card grows upward, never above the mission column top (or the viewport margin).
+   With a `hidden` carousel only the viewport margin applies. With an `unknown` carousel it keeps the Phase 14C size (760 x 480),
+   starts at the card and stops 360 units above the viewport bottom (the carousel top was 354 units above the bottom at the native
+   2560 x 1440 capture), `data-dss-geometry="fallback"`. Below 420 units of width or 240 units of height the panel is hidden with
+   `space_insufficient` or `height_insufficient`; nothing is forced.
+4. `placePanel()` writes the rectangle, logs one line per changed geometry, adds `dss-roomy` from 840 units of width (larger text
+   steps in `styles/adaptive.css`) and sets `widthExtra` = width - 760 units, which `columnWidth()` shares out to the list columns by
+   their `grow` weights (the panel content is rebuilt once when it changes). The carousel node is observed with the existing
+   ResizeObserver so a taller carousel moves the panel on the next pass.
+
+Only the 2560 x 1440 measurements (panel 760 x 480 at (1425, 611), carousel top 1086, root font 1px) are native evidence. The
+900 x 600 target, the upward growth and the 840 unit text steps have not run in the game.
+
 ## Invariants
 
 - Native economics: gross is the sum of `credits`, `originalCreditsToDraw` and `originalCreditsToDrawSquad` of the applied record

@@ -18,11 +18,12 @@ import build_wotmod  # noqa: E402
 JS = build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js'
 CSS = build_wotmod.GAMEFACE_ARCHIVE + 'widget.css'
 
-# Output pin. Phase 14B pinned the Phase 14A bytes (a6ceae45..., fe1c20fc...). Phase 14C changes the Gameface output on
-# purpose (premium UI), so these two values were updated deliberately; every assembly and determinism check below is kept.
+# Phase 15C.7 deliberately changed the assembled Finance presentation (b6dc6112..., 89123 bytes and 3f437d4a..., 40346 bytes).
+# Phase 15C.8 deliberately changes the assembled output again: the adaptive panel geometry (layout.js, placement.js, constants),
+# weighted column widths and the roomy text steps (styles/adaptive.css). The two values below are the intentional new pins.
 PIN = {
-    JS: ('99983dc3d2b882fbb306cd80b9cbf210213d48ab557103056ad51edff6b5d478', 77205),
-    CSS: ('6e791401a176a488ea47cc0230fe7f54ca23e8c3b5de46d17aa307ebf939a3cf', 32404),
+    JS: ('9eff366fa0555821fbecbdca979f4565ebc07652710c1b196c146aa2d7dd6b4a', 96902),
+    CSS: ('e56a0b57e2cc0da01a948f6b2db79c94842d722903d17c027df06cfadd553dfd', 46276),
 }
 
 
@@ -90,7 +91,7 @@ class OrderTests(unittest.TestCase):
 
     def test_assembled_markers_keep_the_runtime_order(self):
         script = build_wotmod.assemble_gameface(JS).decode('utf-8')
-        markers = ['/* SessionStats Hangar widget', 'var runtimeURL', 'function measure(', 'function formatNumber(',
+        markers = ['/* SessionStats Hangar widget', 'var runtimeURL', 'function carouselState(', 'function panelGeometry(', 'function measure(', 'function formatNumber(',
                    'function parse(', 'function loadAsset(', 'function mount(window, source)', 'var stopped = false',
                    'function reportVisibility(', 'function render(', 'function icon(', 'function ring(',
                    'function sendRequest(', 'function inspect(', 'var VEHICLE_COLUMNS', 'function heroCard(',
@@ -107,7 +108,7 @@ class OrderTests(unittest.TestCase):
         css = build_wotmod.assemble_gameface(CSS).decode('utf-8')
         markers = ['@font-face', '.dss-widget {', '.dss-panel {', '.dss-content {', '.dss-head {', '.dss-area {',
                    '.dss-row {', '.dss-stat {', '.dss-pagerbar {', '\n.dss-footer {', '.dss-stat-net-up',
-                   '.dss-ico-nav-overview {', '/* Phase 14C premium theme']
+                   '.dss-ico-nav-overview {', '/* Phase 14C premium theme', '/* Phase 15C.8 adaptive panel']
         positions = [css.index(marker) for marker in markers]
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(css.count('{'), css.count('}'))
@@ -151,7 +152,7 @@ class DeterminismTests(unittest.TestCase):
 
 
 class EquivalenceTests(unittest.TestCase):
-    def test_assembled_files_equal_the_pinned_phase_14c_bytes(self):
+    def test_assembled_files_equal_the_pinned_bytes(self):
         for rel, (digest, size) in PIN.items():
             data = build_wotmod.assemble_gameface(rel)
             self.assertEqual(len(data), size, rel)

@@ -1,0 +1,27 @@
+/* Phase 15C.8 adaptive panel. Loaded last. The Phase 14C text sizes stay the default (a narrow or fallback panel); from
+ * PANEL_ROOMY_UNITS of width placePanel adds .dss-roomy and these rules step the text up where the extra space is. rem only.
+ * No size here is native-validated: the preview is Chromium. Chrome (period row, pager) gives back a few units of height. */
+.dss-periods { height: 28rem; padding: 3rem 12rem; }
+.dss-pagerbar { height: 28rem; }
+.dss-roomy .dss-content { padding: 6rem 16rem 8rem; }
+.dss-roomy .dss-period { font-size: 13rem; }
+.dss-roomy .dss-period-summary { font-size: 13rem; }
+.dss-roomy .dss-area { font-size: 15rem; }
+.dss-roomy .dss-section-title { font-size: 12rem; line-height: 14rem; }
+.dss-roomy .dss-label { font-size: 12rem; }
+.dss-roomy .dss-value { font-size: 18rem; line-height: 21rem; }
+.dss-roomy .dss-caption { font-size: 11rem; line-height: 13rem; }
+.dss-roomy .dss-hero .dss-value { font-size: 26rem; line-height: 28rem; }
+.dss-roomy .dss-hero-rate .dss-value { font-size: 15rem; line-height: 22rem; }
+.dss-roomy .dss-hero-wn8 .dss-value { font-size: 40rem; line-height: 44rem; }
+.dss-roomy .dss-hero-wnx .dss-value { font-size: 22rem; }
+.dss-roomy .dss-hero-note, .dss-roomy .dss-legend .dss-legend-item { font-size: 12rem; }
+.dss-roomy .dss-fin-hero .dss-value { font-size: 22rem; line-height: 26rem; }
+.dss-roomy .dss-fin-main .dss-value { font-size: 28rem; line-height: 32rem; }
+.dss-roomy .dss-row-head .dss-cell { font-size: 12rem; }
+.dss-roomy .dss-row-body .dss-cell { font-size: 14rem; }
+.dss-roomy .dss-vehicle { font-size: 14rem; }
+.dss-roomy .dss-row-body { height: 32rem; }
+.dss-roomy .dss-note { font-size: 12rem; line-height: 15rem; }
+.dss-roomy .dss-footer-text { font-size: 12rem; }
+.dss-roomy .dss-page-info { font-size: 14rem; }

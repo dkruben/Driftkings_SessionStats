@@ -103,7 +103,7 @@
     }
     function cycleTier() {
         if (stopped) { return; }
-        tier = tier === null ? 1 : (tier >= 10 ? null : tier + 1);
+        tier = tier === null ? 1 : (tier >= 11 ? null : tier + 1);
         offset = 0;
         renderPanel(); pump();
     }

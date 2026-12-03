@@ -89,6 +89,8 @@ function matchesSimple(element, selector) {
     if (match) { return element.className.indexOf(match[1]) >= 0; }
     match = /^\.([\w-]+)$/.exec(selector);
     if (match) { return element.className.split(' ').indexOf(match[1]) >= 0; }
+    match = /^\[([\w-]+)="([^"]+)"\]$/.exec(selector);
+    if (match) { return element.getAttribute(match[1]) === match[2]; }   // Phase 15C.8: the carousel's semantic attributes
     throw new Error('unsupported selector: ' + selector);
 }
 
@@ -144,6 +146,11 @@ function createEnv() {
         documentElement: new FakeElement(env, 'html')
     };
     doc.createElement = tag => new FakeElement(env, tag);
+    doc.createElementNS = (namespace, tag) => {
+        const node = new FakeElement(env, tag);
+        node.namespaceURI = namespace;
+        return node;
+    };
     doc.querySelector = selector => queryAll(doc.body, selector)[0] || null;
     doc.querySelectorAll = selector => queryAll(doc.body, selector);
     doc.addEventListener = (type, callback) => documentTarget.addEventListener(type, callback);
@@ -188,6 +195,17 @@ function addMarks(env, rect) {
     return marks;
 }
 
+// Phase 15C.8: the native vehicle carousel as the placement code finds it (a semantic data-test-id on a wide lower strip).
+function addCarousel(env, rect, attributes) {
+    const carousel = env.document.createElement('div');
+    carousel.className = 'Page_carousel_fixture';
+    carousel.setAttribute('data-test-id', 'vehicle-carousel');
+    Object.keys(attributes || {}).forEach(name => carousel.setAttribute(name, attributes[name]));
+    carousel.box = rect;
+    env.document.body.appendChild(carousel);
+    return carousel;
+}
+
 async function mount(options) {
     const settings = options || {};
     const env = createEnv();
@@ -216,6 +234,10 @@ async function mount(options) {
         env.failing.push('SCRIPT');
     }
     if (settings.setup) { settings.setup(env); }
+    // Every fixture has a carousel unless it opts out (carousel: false) or placed its own: the adaptive geometry needs one.
+    if (settings.carousel !== false && !env.document.querySelector('[data-test-id="vehicle-carousel"]')) {
+        addCarousel(env, box(0, 1000, 1920, 80));
+    }
     global.window = env.window;
     const { default: plugin } = await import(URL_MODULE);
     const lifecycle = await plugin.plugin();
@@ -633,8 +655,11 @@ test('widget click opens the panel to the left of the card; the close control hi
     clickNode(h.part('dss-widget'));
     const panel = panelOf(h);
     assert.equal(panel.style.display, 'flex');
-    assert.equal(panel.style.width, '760px');
-    assert.equal(panel.style.left, '732px', 'right edge sits 8 units left of the card');
+    assert.equal(panel.style.width, '900px', 'preferred adaptive width');
+    assert.equal(panel.style.left, '592px', 'right edge sits 8 units left of the card');
+    assert.equal(panel.style.height, '600px', 'preferred adaptive height');
+    assert.equal(panel.style.top, '388px', 'grew upward so the bottom keeps 12 units above the carousel (1000 - 12 - 600)');
+    assert.equal(panel.getAttribute('data-dss-geometry'), 'adaptive');
     assert.equal(h.part('dss-widget').getAttribute('aria-expanded'), 'true');
     assert.equal(last(h).operation, 'overview');
     assert.deepEqual(last(h).args, { period: 'current' });
@@ -865,6 +890,7 @@ test('Marks on Gun coexistence: the panel stays left of the card and clear of th
     const panel = panelOf(h);
     const panelRight = parseFloat(panel.style.left) + parseFloat(panel.style.width);
     assert.ok(panelRight < 1500, 'no horizontal overlap with the card column');
+    assert.equal(panelRight, 1492, 'the 8 unit gap to the mission column is kept');
     assert.equal(h.part('dss-widget').style.top, '582px');
     assert.ok(marks.box.left >= panelRight);
 });
@@ -872,16 +898,21 @@ test('Marks on Gun coexistence: the panel stays left of the card and clear of th
 test('viewport resize recalculates the panel height within the viewport', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
-    h.env.window.innerHeight = 600;
+    h.env.window.innerHeight = 400;
     h.env.listeners.window.listeners.resize.forEach(callback => callback());
     h.env.advance(0);
     assert.equal(panelOf(h).style.display, 'none', 'too little height: hidden, not squeezed');
-    assert.equal(panelOf(h).getAttribute('data-dss-panel'), 'height_insufficient');
-    h.env.window.innerHeight = 1000;
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'height_insufficient', 'the card itself no longer fits');
+    h.env.window.innerHeight = 600;
     h.env.listeners.window.listeners.resize.forEach(callback => callback());
     h.env.advance(0);
-    assert.equal(panelOf(h).style.height, '480px', 'bounded height, never larger than the viewport allows');
-    assert.equal(panelOf(h).style.display, 'flex');
+    assert.equal(panelOf(h).style.display, 'flex', 'the panel grows upward instead of being hidden');
+    assert.equal(panelOf(h).style.top, '200px', 'never above the mission column top');
+    assert.equal(panelOf(h).style.height, '392px', 'bounded by the viewport bottom margin (600 - 8) and the column top');
+    h.env.window.innerHeight = 1080;
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(panelOf(h).style.height, '600px', 'back to the preferred height');
 });
 
 test('the history empty state is explicit', async () => {
@@ -1000,8 +1031,9 @@ test('footer separation: pagination sits outside the scrolling content, above th
 test('bounded content height: the panel height is capped and never exceeds the viewport below the card', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
-    const height = parseFloat(panelOf(h).style.height);
-    assert.ok(height <= 1080 - 508 - 8, 'panel fits below the card inside the viewport');
+    const height = parseFloat(panelOf(h).style.height), top = parseFloat(panelOf(h).style.top);
+    assert.ok(top + height <= 1000 - 12, 'the panel ends above the carousel');
+    assert.ok(top + height <= 1080 - 8 && top >= 8, 'the panel stays inside the viewport');
     assert.equal(panelOf(h).style.display, 'flex');
 });
 
@@ -1175,8 +1207,8 @@ function finValue(summary, options) {
             next_offset: o.nextOffset === undefined ? null : o.nextOffset, items },
         colors: o.palette ? FIN_PALETTE : undefined };
 }
-async function openFinance(value, options) {
-    const h = await openHarness();
+async function openFinance(value, setup) {
+    const h = await openHarness(setup);
     clickNode(h.part('dss-widget'));
     h.respond(last(h), overviewValue(FULL_SUMMARY));
     clickNode(nodeByText(h, 'dss-area', 'Finance'));
@@ -1246,7 +1278,7 @@ test('finance: expense-only historical records keep known expenses and mark gros
 });
 
 test('finance: negative, zero and positive net use the semantic colours and zero stays neutral', async () => {
-    const cases = [[-1200, '-1 200', '#CE766B'], [0, '0', undefined], [500, '500', '#91BD70']];
+    const cases = [[-1200, '-1 200', '#CE766B'], [0, '0', undefined], [500, '+500', '#91BD70']];
     for (const item of cases) {
         const value = finValue(finSummary({ net: finMetric(item[0], 1, 1), average_net: item[0] }),
             { palette: true, items: [finItem({ effective_net: item[0], calculated_net: item[0] })] });
@@ -1485,7 +1517,8 @@ test('premium icons: the table, the stylesheet rules and the rendered icons agre
     assert.ok(urls.length >= names.length);
     urls.forEach(url => assert.ok(/^url\('coui:\/\/gui\/gameface\//.test(url), 'local path only: ' + url));
     assert.ok(!/https?:|@import|\/\/cdn/i.test(GAMEFACE.css), 'no remote reference in the stylesheet');
-    assert.ok(!/https?:\/\//.test(SCRIPT.replace(/\/\*[\s\S]*?\*\//g, '')), 'no remote request in the renderer');
+    assert.ok(!/https?:\/\//.test(SCRIPT.replace(/\/\*[\s\S]*?\*\//g, '').replace('http://www.w3.org/2000/svg', '')),
+        'no remote request in the renderer');
     const h = await openFinance(finValue(null, { palette: true }));
     const rendered = allIconClasses(h);
     rendered.forEach(name => assert.ok(names.indexOf(name) >= 0, 'rendered icon is in the table: ' + name));
@@ -1504,10 +1537,49 @@ test('premium navigation: the active tab uses the orange icon variant and the ot
     assert.deepEqual(glyphs(), ['nav-overview', 'nav-vehicles', 'nav-finance', 'nav-history-active']);
 });
 
-test('premium ring: lit ticks follow the win rate, an unavailable rate lights none and says so', async () => {
+test('Overview SVG ring renders bounded arc geometry and an independent numeric value', async () => {
+    const rates = [null, 0, 12.5, 25, 50, 75, 99.9, 100, -1, 101, '25', NaN, Infinity];
+    for (const rate of rates) {
+        const h = await openHarness();
+        clickNode(h.part('dss-widget'));
+        h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, {win_rate: rate})));
+        const ring = h.part('dss-svg-ring');
+        const svg = ring.children[0];
+        const valid = Number.isFinite(rate) && rate >= 0 && rate <= 100;
+        assert.equal(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+        assert.equal(svg.getAttribute('viewBox'), '0 0 70 70');
+        assert.equal(svg.children[0].tagName, 'CIRCLE');
+        assert.equal(svg.children.length, valid && rate > 0 ? 2 : 1);
+        assert.equal(ring.getAttribute('aria-valuenow'), valid ? rate.toFixed(1) : null);
+        const label = statCard(h, 'Win rate').children[1];
+        assert.equal(label.textContent, valid ? rate.toFixed(1) + '%' : '—');
+        assert.ok(!svg.contains(label));
+        if (valid && rate > 0) {
+            const path = svg.children[1].getAttribute('d');
+            assert.match(path, /^M35 4 A31 31 0 [01] 1 /);
+            assert.doesNotMatch(path, /NaN|Infinity|undefined/);
+            assert.equal((path.match(/ A/g) || []).length, rate === 100 ? 2 : 1);
+            if (rate < 100) {
+                assert.equal(path.startsWith('M35 4 A31 31 0 1 1 '), rate > 50);
+                const coordinates = path.split(' ').slice(-2).map(Number);
+                assert.ok(Math.abs(Math.hypot(coordinates[0] - 35, coordinates[1] - 35) - 31) < 1e-8);
+            }
+        }
+        await h.lifecycle.destroy();
+    }
+});
+
+test('Overview SVG ring falls back to ticks when namespace creation fails', async () => {
     const cases = [[25, 25], [0, 0], [100, 100], [62.5, 63], [null, 0]];   // 100 ticks: a continuous ring
     for (const item of cases) {
-        const h = await openHarness();
+        const h = await openHarness(env => {
+            addColumn(env, [box(1500, 200, 300, 200)], 300);
+            const createNS = env.document.createElementNS;
+            env.document.createElementNS = (ns, tag) => {
+                if (tag === 'circle') { throw new Error('Unsupported SVG'); }
+                return createNS(ns, tag);
+            };
+        });
         clickNode(h.part('dss-widget'));
         h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: item[0] })));
         const ring = nodesWith(h, 'dss-ring')[0];
@@ -1516,16 +1588,29 @@ test('premium ring: lit ticks follow the win rate, an unavailable rate lights no
         assert.equal(hasClass(ring, 'dss-ring-off'), item[0] === null);
         assert.equal(ring.getAttribute('aria-valuenow'), item[0] === null ? null : item[0].toFixed(1));
         ring.children.forEach(tick => assert.ok(/^rotate\(\d+(\.\d)?deg\)$/.test(tick.style.transform), tick.style.transform));
+        assert.equal(h.part('dss-svg-ring'), null);
+        await h.lifecycle.destroy();
     }
 });
 
-test('premium ring: lit ticks take the Python victory colour; the rating keeps its classification colour', async () => {
+test('Overview SVG ring keeps the victory palette separate from classification and survives redraw and resize', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
     h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
-    const lit = nodesWith(h, 'dss-tick-on');
-    assert.equal(lit.length, 25);
-    lit.forEach(tick => assert.equal(tick.style.background, '#91BD70', 'the progress is green, from the Python result palette'));
+    const first = h.part('dss-svg-ring');
+    assert.equal(first.children[0].children[1].getAttribute('stroke'), '#91BD70');
+    assert.equal(statCard(h, 'Win rate').children[1].style.color, COLOURED_SUMMARY.classes.win_rate.color);
+    h.env.rootFontSize = '1.1px';
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(h.part('dss-svg-ring'), first);
+    clickNode(nodeByText(h, 'dss-period', '7D'));
+    h.respond(last(h), withPalette(overviewValue(Object.assign({}, COLOURED_SUMMARY, {win_rate: 75}))));
+    assert.equal(nodesWith(h, 'dss-ring').length, 1);
+    assert.notEqual(h.part('dss-svg-ring'), first);
+    assert.equal(first.parentNode.parentNode.parentNode.parentNode, null, 'old overview subtree is detached');
+    await h.lifecycle.destroy();
+    assert.equal(h.part('dss-svg-ring'), null);
 });
 
 test('premium overview: WN8 gets its own card with the class label and coverage, and WNX stays disabled', async () => {
@@ -1589,6 +1674,44 @@ test('premium overview: every statistic card carries an icon inside its label an
     });
 });
 
+test('Overview native icon allowlist keeps packaged artwork on delay or error', async () => {
+    const path = 'gui/maps/icons/library/efficiency/statsParameters/damageDealt.png';
+    const h = await openHarness(env => {
+        addColumn(env, [box(1500, 200, 300, 200)], 300);
+        env.window.R = { images: { gui: { maps: { icons: {
+            library: { efficiency: { statsParameters: { damageDealt: () => 'img://' + path } } }
+        } } } } };
+    });
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const node = label => statCard(h, label).children[0];
+    const damage = node('Total damage dealt');
+    const fallback = damage.children[0];
+    const img = label => node(label).children[1].children[0];
+    assert.equal(img('Total damage dealt').src, 'img://' + path);
+    assert.equal(img('Total damage dealt').style.opacity, '0', 'unconfirmed IMG is hidden');
+    assert.equal(fallback.style.visibility, undefined, 'fallback remains visible while loading');
+    img('Total damage dealt').listeners.error[0]();
+    assert.equal(img('Average damage').src, 'coui://' + path, 'the shared smaller queue retries once with coui');
+    img('Average damage').listeners.error[0]();
+    assert.equal(damage.children[1].children.length, 0);
+    assert.equal(fallback.style.visibility, undefined);
+    assert.equal(node('Total damage received').children.length, 1);
+    assert.equal(node('Combined damage').children.length, 1);
+    const assist = img('Assistance');
+    assert.match(assist.src, /damageAssisted\.png$/);
+    assist.listeners.load[0]();
+    assert.equal(assist.style.opacity, '1');
+    assert.equal(node('Assistance').children[0].style.visibility, 'hidden');
+    const xp = img('Base XP');
+    assert.match(xp.src, /tankXP_24x24\.png$/);
+    const late = xp.listeners.load[0];
+    await h.lifecycle.destroy();
+    late();
+    assert.equal(xp.style.opacity, '0');
+    assert.equal(xp.listeners.error.length, 0);
+});
+
 test('premium lists: history rows show a result icon only for known results and keep ten cells', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
@@ -1605,6 +1728,70 @@ test('premium lists: history rows show a result icon only for known results and 
     assert.deepEqual(rows.map(row => row.children[3].textContent), ['Victory', 'Defeat', 'Draw', 'unexpected']);
 });
 
+test('History shares native identity at compact width and drops artwork callbacks across pages and periods', async () => {
+    const path = 'gui/maps/icons/vehicle/contour/germany-G04_PzVI_Tiger_I.png';
+    const h = await openHarness(env => {
+        env.window.innerWidth = 920;
+        addColumnAt(env, 590, 300, [box(590, 120, 300, 225)]);
+        env.window.R = { images: { gui: { maps: { icons: {
+            vehicle: { contour: { germany_G04_PzVI_Tiger_I: () => 'img://' + path } }
+        } } } } };
+    });
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    const longName = 'Tiger I — außergewöhnlich langer Fahrzeugname';
+    const longMap = 'Wadi an der Grenze — außergewöhnlich langer Kartenname';
+    const battle = { arena_id: '10', vehicle_id: '70', battle_started_at: 1796007148,
+        map_name: longMap, result: 'victory', damage_dealt: 1255, assistance_total: 501, kills: 1,
+        base_xp: 678, wn8: {value: 3000}, wnx: {value: null},
+        classes: {wn8: {label: 'Unicum', color: '#9900cc'}},
+        vehicle: {name: longName, icon: 'germany:G04_PzVI_Tiger_I', tier: 11, class: 'heavyTank'} };
+    const unknown = {...battle, arena_id: '11', vehicle_id: '71', vehicle: {icon: 'usa:../invalid'}, result: 'draw'};
+    h.respond(last(h), pageValue([battle, unknown], 9, 0, 8));
+    assert.ok(parseFloat(panelOf(h).style.width) < 670);
+    assert.equal(h.part('dss-history-list').getAttribute('tabindex'), '0');
+    assert.equal(h.part('dss-vehicle-name-text').title, longName);
+    assert.equal(h.part('dss-history-map').title, longMap);
+    assert.equal(h.part('dss-vehicle-tier').textContent, 'Tier XI');
+    assert.equal(nodesWith(h, 'dss-vehicle-tier').length, 1);
+    assert.equal(nodesWith(h, 'dss-vehicle-class').length, 1);
+    assert.ok(textOf(content(h)).includes('Vehicle 71'));
+    assert.ok(h.part('dss-history-day').textContent.match(/^[0-9.]+$/));
+    assert.ok(h.part('dss-history-time').textContent.match(/^\d\d:\d\d$/));
+    assert.equal(h.part('dss-history-wn8').title, 'Unicum');
+    // Phase 16B: damage and the other battle statistics carry presentation hooks so the stylesheet can rank them.
+    assert.ok(h.part('dss-history-damage'), 'damage hook');
+    assert.ok(h.part('dss-history-stat'), 'secondary statistic hook');
+    assert.equal(h.part('dss-history-wn8').style.color, '#9900cc');
+    const image = h.part('dss-native-vehicle-image');
+    assert.equal(image.src, 'img://' + path);
+    const fallback = h.part('dss-vehicle-art-fallback');
+    assert.equal(image.style.opacity, '0', 'delayed IMG keeps the fallback visible');
+    const staleLoad = image.listeners.load[0];
+    image.listeners.error[0]();
+    const retry = h.part('dss-native-vehicle-image');
+    assert.equal(retry.src, 'coui://' + path);
+    clickNode(nodeByText(h, 'dss-page', 'Next'));
+    const pending = last(h);
+    assert.equal(pending.args.offset, 8);
+    assert.equal(retry.listeners.load.length, 0);
+    staleLoad();
+    assert.equal(fallback.style.visibility, undefined, 'late load cannot hide the fallback');
+    clickNode(nodeByText(h, 'dss-period', '7D'));
+    h.respond(pending, pageValue([{...battle, map_name: 'Stale map'}], 9, 8, null));
+    assert.ok(!textOf(content(h)).includes('Stale map'));
+    assert.deepEqual(last(h).args, {period: '7d', offset: 0, limit: 8});
+    h.respond(last(h), pageValue([battle], 1, 0, null));
+    const liveImage = h.part('dss-native-vehicle-image');
+    assert.equal(liveImage.src, 'coui://' + path, 'known failure is skipped in the new period');
+    const lateError = liveImage.listeners.error[0];
+    await h.lifecycle.destroy();
+    lateError();
+    assert.equal(liveImage.listeners.error.length, 0);
+    assert.equal(h.part('dss-history-list'), null);
+});
+
 test('premium lists: vehicle rows carry a class chip with the full class name on hover', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
@@ -1612,13 +1799,70 @@ test('premium lists: vehicle rows carry a class chip with the full class name on
     clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
     const withClass = (id, cls) => { const v = vehicleItem(id, 'V' + id, 1); v.vehicle.class = cls; return v; };
     h.respond(last(h), pageValue([withClass('1', 'heavyTank'), withClass('2', 'AT-SPG'), withClass('3', null)], 3, 0, null));
-    const rows = nodesWith(h, 'dss-row-body');
-    const chips = rows.map(row => row.children[0].children.filter(node => hasClass(node, 'dss-class'))[0]);
+    const chips = nodesWith(h, 'dss-class');
     assert.equal(chips[0].textContent, 'HT');
-    assert.equal(chips[0].title, 'Heavy');
+    assert.equal(chips[0].parentNode.title, 'Heavy');
     assert.equal(chips[1].textContent, 'TD');
     assert.equal(chips[2], undefined, 'no chip without a class');
-    rows.forEach(row => assert.ok(hasClass(row.children[0].children[0], 'dss-vehicle'), 'the name control is still first'));
+    assert.equal(nodesWith(h, 'dss-vehicle').length, 3);
+});
+
+test('Vehicles native artwork validates descriptor paths, retries failures and detaches listeners', async () => {
+    const root = 'gui/maps/icons/';
+    const contour = root + 'vehicle/contour/germany-G04_PzVI_Tiger_I_IGR.png';
+    const h = await openHarness(function (env) {
+        env.window.R = { images: { gui: { maps: { icons: {
+            vehicle: { contour: { germany_G04_PzVI_Tiger_I_IGR: () => 'img://' + contour } },
+            vehicleTypes: { gold: { heavyTank: () => 'https://example.invalid/icon.png' } }
+        } } } } };
+    });
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    const tiger = vehicleItem('23041', 'Langer Fahrzeugname — Tiger I IGR', 2);
+    Object.assign(tiger.vehicle, { icon: 'germany:G04_PzVI_Tiger_I_IGR', class: 'heavyTank', tier: 11 });
+    const unknown = vehicleItem('5', null, 1);
+    unknown.vehicle.icon = 'usa:../forbidden';
+    unknown.vehicle.class = null;
+    const sameClass = vehicleItem('6', 'Archived heavy vehicle', 1);
+    sameClass.vehicle.class = 'heavyTank';
+    const items = pageValue([tiger, unknown, sameClass], 3, 0, null);
+    h.respond(last(h), items);
+    const art = () => h.part('dss-vehicle-art');
+    const images = () => nodesWith(h, 'dss-native-vehicle-image');
+    const event = (image, name) => image.listeners[name][0]();
+    assert.equal(images().length, 2, 'invalid path is skipped and the shared class waits for its first load');
+    assert.equal(images()[0].src, 'img://' + contour);
+    assert.equal(images()[1].src, 'coui://' + root + 'vehicleTypes/gold/heavyTank.png');
+    assert.ok(textOf(content(h)).includes('XI'));
+    assert.ok(textOf(content(h)).includes('Vehicle 5'));
+    event(art().children[1], 'error');
+    assert.equal(art().children[1].src, 'coui://' + contour);
+    event(art().children[1], 'error');
+    assert.equal(art().children[1].src, 'coui://' + root + 'vehicle/small/germany-G04_PzVI_Tiger_I_IGR.png');
+    event(art().children[1], 'error');
+    assert.equal(art().children.length, 1);
+    event(images()[0], 'load');
+    assert.equal(h.part('dss-class').style.visibility, 'hidden');
+    assert.equal(images().length, 2, 'second class image is tried after first load succeeds');
+    assert.equal(h.part('dss-vehicle').title, tiger.vehicle.name);
+    clickNode(h.part('dss-vehicle'));
+    assert.equal(last(h).operation, 'vehicle');
+    h.respond(last(h), { revision: '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1, generated_at: 1 },
+        vehicle: tiger.vehicle, summary: tiger.summary });
+    assert.equal(art().children[1].src, 'coui://' + root + 'vehicle/x190x152/g04_pzvi_tiger_i_igr.png');
+    event(art().children[1], 'error');
+    assert.equal(art().children[1].src, 'coui://' + root + 'vehicle/x120x96/g04_pzvi_tiger_i_igr.png');
+    const pending = art().children[1];
+    clickNode(h.part('dss-back'));
+    assert.equal(pending.listeners.error.length, 0);
+    h.respond(last(h), items);
+    assert.equal(art().children.length, 1, 'cached failures are skipped after navigation');
+    const glyph = images()[0];
+    await h.lifecycle.destroy();
+    assert.equal(glyph.listeners.load.length, 0);
+    assert.equal(glyph.listeners.error.length, 0);
 });
 
 test('premium finance: prominent cards carry money icons and the net icon follows the sign', async () => {
@@ -1627,7 +1871,8 @@ test('premium finance: prominent cards carry money icons and the net icon follow
         const value = finValue(finSummary({ net: finMetric(item[0], item[0] === null ? 0 : 1, 1), average_net: item[0] }),
             { palette: true, items: [finItem({ effective_net: item[0], calculated_net: item[0] })] });
         const h = await openFinance(value);
-        const icons = card => card.children[0].children.map(node => node.className.replace(/^dss-ico dss-ico-/, ''));
+        const icons = card => card.children[0].children.filter(node => hasClass(node, 'dss-ico'))
+            .map(node => node.className.replace(/^dss-ico dss-ico-/, ''));
         assert.deepEqual(icons(statCard(h, 'Gross income')), ['fin-credits']);
         assert.deepEqual(icons(statCard(h, 'Expenses (matched)')), ['fin-expenses']);
         assert.deepEqual(icons(statCard(h, 'Net profit or loss')), [item[1]], 'net ' + item[0]);
@@ -1686,6 +1931,74 @@ test('premium finance: battle rows mark the reconciliation state and keep eight 
     assert.equal(rows.length, 4);
     assert.deepEqual(rows.map(row => row.children[7].className.replace(/^.*dss-recon-/, '')),
         ['match', 'mismatch', 'native_only', 'unavailable']);
+});
+
+test('Finance shows independent eligibility, matched total, provenance and reserve without deriving net in the view', async () => {
+    const mismatch = finItem({authoritative_net: 900, calculated_net: 800, effective_net: 900,
+        net_source: 'native', reconciliation: 'mismatch'});
+    const summary = finSummary({battles: 4, gross: finMetric(12000, 4, 4), net: finMetric(1800, 3, 4),
+        matched: {battles: 2, total_expenses: 3300}, average_net: 600, reserve: finMetric(850, 1, 4),
+        net_source: {native: 2, derived: 1}, reconciliation: {match: 1, mismatch: 1, derived_only: 1, unavailable: 1}});
+    const h = await openFinance(finValue(summary, {items: [mismatch]}));
+    const caption = label => statCard(h, label).children[2].textContent;
+    assert.equal(caption('Net profit or loss'), 'on 3 of 4 battles');
+    assert.equal(caption('Gross income'), 'on 4 of 4 battles');
+    assert.equal(caption('Expenses (matched)'), 'on 2 of 4 battles');
+    assert.equal(caption('Reserve (not in net)'), 'on 1 of 4 battles');
+    assert.equal(finValueOf(h, 'Net profit or loss').textContent, '+1 800');
+    assert.equal(finValueOf(h, 'Average net').textContent, '+600');
+    assert.equal(finValueOf(h, 'Reserve (not in net)').textContent, '850');
+    assert.ok(textOf(h.part('dss-fin-expense-total')).includes('3 300'));
+    assert.ok(textOf(content(h)).includes('Net source: native 2 · derived 1'));
+    assert.ok(textOf(content(h)).includes('Reconciliation: Match 1 · Mismatch 1 · Derived only 1 · Unavailable 1'));
+    assert.equal(h.part('dss-recon-mismatch').title, 'Native +900 · Derived +800');
+    assert.deepEqual(h.part('dss-recon-mismatch').children.map(node => node.textContent), ['Native +900', 'Derived +800']);
+    const complete = await openFinance(finValue(finSummary({battles: 1,
+        gross: finMetric(19140, 1, 1), net: finMetric(-29529, 1, 1), matched: {battles: 1, total_expenses: 48669}})));
+    assert.equal(complete.part('dss-coverage-fill').style.width, '100.0%');
+    assert.ok(!textOf(content(complete)).includes('Partial coverage'));
+    await h.lifecycle.destroy();
+    await complete.lifecycle.destroy();
+});
+
+test('Finance reuses native credits and vehicle identity, including unknown battle vehicles and disposal', async () => {
+    const credits = 'gui/maps/icons/library/currency/credits_24x24.png';
+    const vehicle = {vehicle_id: '23041', name: 'Tiger I mit langem Namen', tier: 11,
+        class: 'heavyTank', icon: 'germany:G04_PzVI_Tiger_I'};
+    const h = await openFinance(finValue(null, {
+        vehicles: [{vehicle, summary: finSummary()}], items: [finItem(), finItem({arena_id: '2', vehicle_id: '88'})]
+    }), env => {
+        env.window.innerWidth = 920;
+        addColumnAt(env, 590, 300, [box(590, 120, 300, 225)]);
+        env.window.R = { images: { gui: { maps: { icons: {
+            library: { currency: { credits_24x24: () => 'img://' + credits } }
+        } } } } };
+    });
+    assert.ok(parseFloat(panelOf(h).style.width) < 670);
+    nodesWith(h, 'dss-fin-table').forEach(node => assert.equal(node.getAttribute('tabindex'), '0'));
+    assert.equal(nodesWith(h, 'dss-vehicle-identity').length, 3);
+    assert.equal(nodesWith(h, 'dss-vehicle-tier').length, 2);
+    assert.ok(textOf(h.part('dss-fin-battles')).includes('Vehicle 88'));
+    assert.equal(h.part('dss-vehicle-name-text').title, vehicle.name);
+    assert.match(h.part('dss-native-vehicle-image').src, /vehicle\/contour\/germany-G04_PzVI_Tiger_I\.png$/);
+    assert.equal(h.part('dss-native-stat-credits').src, 'img://' + credits);
+    const average = statCard(h, 'Average net').children[0].children[0];
+    assert.equal(average.style.visibility, undefined);
+    h.part('dss-native-stat-credits').listeners.error[0]();
+    const retry = h.part('dss-native-stat-credits');
+    assert.equal(retry.src, 'coui://' + credits);
+    retry.listeners.load[0]();
+    assert.equal(retry.style.opacity, '1');
+    const awaiting = nodesWith(h, 'dss-native-stat-credits').find(image => image !== retry);
+    awaiting.listeners.error[0]();
+    assert.ok(nodesWith(h, 'dss-ico-fin-credits').some(icon => icon.style.visibility !== 'hidden'));
+    const contour = h.part('dss-native-vehicle-image');
+    const stale = contour.listeners.load[0];
+    await h.lifecycle.destroy();
+    stale();
+    assert.equal(contour.style.opacity, '0');
+    assert.equal(contour.listeners.load.length, 0);
+    assert.equal(h.part('dss-finance'), null);
 });
 
 test('premium theme: the new assembled rules use rem only and keep the panel inside the existing safety guards', async () => {
@@ -1770,6 +2083,176 @@ test('summary freshness: the period summary and footer never show a count from a
     assert.equal(summaryText(h), '0 battles');
     clickNode(nodeByText(h, 'dss-period', '7D'));
     assert.equal(summaryText(h), 'Battles in the last 7 days');
+});
+
+// ---- Phase 15C.8: adaptive panel geometry (synthetic rectangles; not a native measurement) -------------------------------
+const DEFAULT_COLUMN = env => addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300);
+function resizeNow(h) {
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+}
+function geometry(h) {
+    const panel = panelOf(h), left = parseFloat(panel.style.left), top = parseFloat(panel.style.top);
+    return { state: panel.getAttribute('data-dss-panel'), mode: panel.getAttribute('data-dss-geometry'), left, top,
+        width: parseFloat(panel.style.width), height: parseFloat(panel.style.height),
+        right: left + parseFloat(panel.style.width), bottom: top + parseFloat(panel.style.height) };
+}
+
+test('adaptive layout: a single-row carousel keeps a positive clearance and the panel grows upward', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    const g = geometry(h);
+    assert.deepEqual([g.width, g.height, g.mode], [900, 600, 'adaptive']);
+    assert.equal(1000 - g.bottom, 12, 'twelve units above the carousel');
+    assert.ok(g.top < 508, 'started above the card top (grew upward)');
+    assert.ok(g.top >= 200, 'never above the mission column top');
+    assert.equal(1500 - g.right, 8, 'eight units from the mission column');
+});
+
+test('adaptive layout: a double-row or resized carousel is followed on the next layout pass', async () => {
+    let carousel = null;
+    const h = await openHarness(env => { DEFAULT_COLUMN(env); carousel = addCarousel(env, box(0, 1000, 1920, 80)); });
+    clickNode(h.part('dss-widget'));
+    assert.equal(geometry(h).bottom, 988);
+    carousel.box = box(0, 900, 1920, 180);   // a second carousel row
+    resizeNow(h);
+    let g = geometry(h);
+    assert.equal(g.bottom, 888, 'bottom follows the measured carousel top minus the clearance');
+    assert.equal(g.height, 600);
+    assert.equal(g.top, 288);
+    carousel.box = box(0, 760, 1920, 320);   // a much taller one: the panel shrinks to the room above the card, never overlaps
+    resizeNow(h);
+    g = geometry(h);
+    assert.equal(g.bottom, 748);
+    assert.equal(g.top, 200, 'stopped at the column top');
+    assert.equal(g.height, 548);
+    carousel.box = box(0, 560, 1920, 520);   // the highest strip still taken for the carousel (lower half of the viewport)
+    resizeNow(h);
+    g = geometry(h);
+    assert.deepEqual([g.top, g.bottom, g.height], [200, 548, 348]);
+    carousel.box = box(0, 440, 1920, 640);   // in the upper half it is no longer taken for the carousel: conservative fallback
+    resizeNow(h);
+    assert.equal(panelOf(h).style.display, 'none', 'the fallback reserve leaves 212 units here, below the minimum');
+    assert.equal(panelOf(h).getAttribute('data-dss-panel'), 'height_insufficient');
+});
+
+test('adaptive layout: a hidden carousel leaves only the viewport margin', async () => {
+    const h = await openHarness(env => { DEFAULT_COLUMN(env); addCarousel(env, box(0, 1000, 0, 0)); });
+    clickNode(h.part('dss-widget'));
+    const g = geometry(h);
+    assert.deepEqual([g.mode, g.height, g.bottom], ['adaptive', 600, 1072]);
+    assert.equal(g.top, 472, 'grew upward only as far as needed');
+});
+
+test('adaptive layout: an unmeasurable carousel falls back to the conservative Phase 14C size', async () => {
+    const cases = {
+        'none found': () => ({ carousel: false }),
+        'ambiguous pair': () => ({ extra: env => { addCarousel(env, box(0, 1000, 1920, 80)); addCarousel(env, box(0, 1010, 1920, 70)); } }),
+        'invalid rectangle': () => ({ extra: env => { addCarousel(env, { left: 0, top: NaN, right: 1920, bottom: 1080, width: 1920, height: 80 }); } })
+    };
+    for (const name of Object.keys(cases)) {
+        const spec = cases[name]();
+        const h = await mount({ carousel: spec.carousel, setup: env => { DEFAULT_COLUMN(env); if (spec.extra) { spec.extra(env); } } });
+        h.env.window.innerHeight = 1440;
+        h.env.advance(0);
+        h.respond(h.requests()[0], card());
+        h.env.advance(0);
+        resizeNow(h);
+        clickNode(h.part('dss-widget'));
+        const g = geometry(h);
+        assert.equal(g.mode, 'fallback', name);
+        assert.deepEqual([g.width, g.height, g.top], [760, 480, 508], name);
+        assert.ok(g.bottom <= 1440 - 360, name + ': the reserve for an unmeasured carousel is kept');
+    }
+});
+
+test('adaptive layout: a fallback panel that cannot keep the reserve is hidden, not forced', async () => {
+    const h = await mount({ carousel: false, setup: DEFAULT_COLUMN });
+    h.env.advance(0);
+    h.respond(h.requests()[0], card());
+    h.env.advance(0);
+    clickNode(h.part('dss-widget'));   // 1080 high: 1080 - 360 - 508 = 212 units, below the 240 minimum
+    assert.equal(panelOf(h).style.display, 'none');
+    assert.equal(panelOf(h).getAttribute('data-dss-panel'), 'height_insufficient');
+});
+
+test('adaptive layout: the logical unit scales every dimension and the room caps the width', async () => {
+    const h = await mount({ setup: env => addColumnAt(env, 1400, 400, [box(1400, 150, 400, 200), box(1400, 350, 400, 100)]) });
+    h.env.rootFontSize = '24px';   // unit 1.5
+    h.env.advance(0);
+    h.respond(h.requests()[0], card());
+    h.env.advance(0);
+    resizeNow(h);
+    clickNode(h.part('dss-widget'));
+    const g = geometry(h);
+    assert.equal(h.part('dss-widget').style.fontSize, '1.5px');
+    assert.equal(1400 - g.right, 12, 'eight units = 12 px: ' + JSON.stringify(g));
+    assert.equal(g.width, 1350, '900 units');
+    assert.equal(1000 - g.bottom, 18, 'twelve units of clearance');
+    assert.ok(g.top >= 150);
+});
+
+test('adaptive layout: narrow room reduces the width, then hides the panel below the minimum', async () => {
+    const h = await mount({ setup: env => addColumnAt(env, 700, 300, [box(700, 200, 300, 200), box(700, 400, 300, 100)]) });
+    h.env.advance(0);
+    h.respond(h.requests()[0], card());
+    h.env.advance(0);
+    clickNode(h.part('dss-widget'));
+    const g = geometry(h);
+    assert.equal(g.width, 700 - 8 - 8, 'the room between the viewport margin and the 8 unit gap');
+    assert.equal(g.right, 692);
+    assert.ok(g.left >= 8);
+    const tight = await mount({ setup: env => addColumnAt(env, 430, 300, [box(430, 200, 300, 200), box(430, 400, 300, 100)]) });
+    tight.env.advance(0);
+    tight.respond(tight.requests()[0], card());
+    tight.env.advance(0);
+    clickNode(tight.part('dss-widget'));
+    assert.equal(panelOf(tight).style.display, 'none');
+    assert.equal(panelOf(tight).getAttribute('data-dss-panel'), 'space_insufficient');
+});
+
+test('adaptive layout: wide panels get the roomy text class and a weighted share of extra list width', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    assert.ok(hasClass(panelOf(h), 'dss-roomy'));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    h.respond(last(h), pageValue([{ arena_unique_id: '1', battle_started_at: 1700000000, map_name: 'Ruinberg', result: 'victory',
+        damage_dealt: 1000, assistance_total: 10, kills: 1, base_xp: 100, vehicle_id: '23041' }], 1, 0, null));
+    const head = queryAll(h.doc.body, '.dss-row-head')[0];
+    const widths = head.children.map(node => parseFloat(node.style.width));
+    // widthExtra = 900 - 760 = 140 units, shared by weight (floor of each share): the text columns take the most.
+    assert.deepEqual(widths.slice(0, 4), [83 + 8, 191 + 56, 115 + 35, 76], 'time, vehicle and map grow; the result column does not');
+    assert.equal(widths[4], 54 + 9);
+    const grown = widths.reduce((sum, width) => sum + width, 0) - [83, 191, 115, 76, 54, 50, 39, 51, 55, 44].reduce((sum, width) => sum + width, 0);
+    assert.ok(grown <= 140 && grown >= 140 - 10, 'the extra is shared out, never exceeded: ' + grown);
+    // A narrower room keeps the design widths.
+    const narrow = await mount({ setup: env => addColumnAt(env, 760, 300, [box(760, 200, 300, 200), box(760, 400, 300, 100)]) });
+    narrow.env.advance(0);
+    narrow.respond(narrow.requests()[0], card());
+    narrow.env.advance(0);
+    clickNode(narrow.part('dss-widget'));
+    narrow.respond(last(narrow), overviewValue(FULL_SUMMARY));
+    assert.ok(!hasClass(panelOf(narrow), 'dss-roomy'));
+});
+
+test('adaptive layout: repeated open and close and disposal leave no listeners or timers, and the geometry is logged once per change', async () => {
+    const h = await openHarness();
+    for (let i = 0; i < 4; i++) {
+        clickNode(h.part('dss-widget'));
+        assert.equal(panelOf(h).style.display, 'flex');
+        clickNode(h.part('dss-close'));
+        assert.equal(panelOf(h).style.display, 'none');
+    }
+    clickNode(h.part('dss-widget'));
+    resizeNow(h);
+    resizeNow(h);
+    const lines = h.env.logs.filter(line => line.indexOf('panel adaptive') >= 0);
+    assert.equal(lines.length, 1, 'one line for an unchanged geometry: ' + lines.join(' | '));
+    await h.lifecycle.destroy();
+    assert.equal(h.env.timers.length, 0);
+    assert.equal(h.env.listeners.window.listeners.resize.length, 0);
+    assert.equal(h.doc.querySelector('.dss-panel'), null);
 });
 
 async function run() {

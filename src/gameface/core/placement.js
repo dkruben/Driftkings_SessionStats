@@ -24,27 +24,35 @@
         placePanel();
     }
 
+    // Places the panel from the measured rectangles (see panelGeometry in layout.js). A change of the usable width also changes
+    // the list column widths and the text steps, so the content is rebuilt once when the density class changes.
     function placePanel() {
         if (!anchor || !panelOpen) { panel.style.display = 'none'; return; }
-        var u = anchor.unit, room = anchor.left - (GAP_UNITS + MARGIN_UNITS) * u;
-        var available = window.innerHeight - anchor.top - MARGIN_UNITS * u;
-        if (room < PANEL_MIN_UNITS * u) {
+        var u = anchor.unit;
+        var g = panelGeometry({unit: u, left: anchor.left, top: anchor.top, viewport: {width: window.innerWidth, height: window.innerHeight},
+            columnTop: anchor.columnTop, carousel: anchor.carousel});
+        if (g.state !== 'open') {
             panel.style.display = 'none';
-            panel.setAttribute('data-dss-panel', 'space_insufficient');
+            panel.setAttribute('data-dss-panel', g.state);
             return;
         }
-        if (available < PANEL_MIN_HEIGHT_UNITS * u) {
-            panel.style.display = 'none';
-            panel.setAttribute('data-dss-panel', 'height_insufficient');
-            return;
-        }
-        var width = Math.min(PANEL_UNITS * u, room), height = Math.min(PANEL_HEIGHT_UNITS * u, available);
+        var widthUnits = g.width / u;
         panel.setAttribute('data-dss-panel', 'open');
+        panel.setAttribute('data-dss-geometry', g.mode);
         panel.style.display = 'flex';
-        panel.style.left = (anchor.left - GAP_UNITS * u - width) + 'px';
-        panel.style.top = anchor.top + 'px';
-        panel.style.width = width + 'px';
-        panel.style.height = height + 'px';
+        panel.style.left = g.left + 'px';
+        panel.style.top = g.top + 'px';
+        panel.style.width = g.width + 'px';
+        panel.style.height = g.height + 'px';
+        var extra = Math.max(0, Math.floor(widthUnits - PANEL_BASE_UNITS)), roomy = widthUnits >= PANEL_ROOMY_UNITS;
+        var key = g.mode + ' ' + Math.round(widthUnits) + 'x' + Math.round(g.height / u) + ' top=' + Math.round(g.top) +
+            ' clearance=' + (g.clearance === null ? 'none' : Math.round(g.clearance)) + ' carousel=' + anchor.carousel.state;
+        if (key !== lastGeometry) { lastGeometry = key; log('panel ' + key + ' unit=' + u); }
+        panel.className = roomy ? 'dss-panel dss-roomy' : 'dss-panel';
+        if (extra !== widthExtra) {
+            widthExtra = extra;
+            if (!rebuilding) { rebuilding = true; try { renderPanel(); } finally { rebuilding = false; } }
+        }
     }
 
     function arrange() {
@@ -53,6 +61,7 @@
         if (!present) { hide('view_absent'); return; }
         if (!available) { hide('account_unavailable'); return; }
         var column = doc.querySelector(columnSelector), neighbors, i;
+        var carousel = carouselState(window, doc), carouselNode = carousel.state === 'found' ? carousel.node : null;
         if (sizeObserver) {
             if (column !== watchedColumn) {
                 if (watchedColumn) { sizeObserver.unobserve(watchedColumn); }
@@ -60,6 +69,11 @@
                 if (column) { sizeObserver.observe(column); }
             }
             neighbors = Array.prototype.slice.call(doc.querySelectorAll(neighborSelector));
+            if (carouselNode !== watchedCarousel) {
+                if (watchedCarousel) { sizeObserver.unobserve(watchedCarousel); }
+                watchedCarousel = carouselNode;
+                if (carouselNode) { sizeObserver.observe(carouselNode); }
+            }
             for (i = 0; i < watchedNeighbors.length; i++) {
                 if (neighbors.indexOf(watchedNeighbors[i]) < 0) { sizeObserver.unobserve(watchedNeighbors[i]); }
             }
@@ -78,7 +92,7 @@
             root.style.top = m.top + 'px';
             root.style.width = m.width + 'px';
             root.style.fontSize = m.unit + 'px';
-            anchor = {left: m.left, top: m.top, unit: m.unit};
+            anchor = {left: m.left, top: m.top, unit: m.unit, columnTop: m.bounds ? m.bounds.top : null, carousel: carousel};
             placePanel();
             return;
         }

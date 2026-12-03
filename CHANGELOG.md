@@ -5,6 +5,19 @@ Established history only. Packages are named `0.1.0-alpha.N[-suffix]`; older can
 
 ## Unreleased
 
+- Alpha.12 final visual candidate `0.1.0-alpha.12-ui.2` (Phase 16C): packages the Phase 16B refinement and two corrections from native screenshots (win-rate text size inside the ring, History date/time spacing). Awaiting native validation.
+
+- Visual refinement (Phase 16B, not in any package): calmer WN8 card, secondary rating-coverage footer, clearer table headers, contour plate and refined vehicle detail header, quieter Finance expense bar and helper text, History spacing and statistic hierarchy (five presentation class hooks in `views/history.js`). CSS and class hooks only; the output pins are updated.
+
+- Alpha.12 candidate `0.1.0-alpha.12-ui.1` (Phase 16A): packages the Phase 15C work (native artwork, SVG ring, adaptive panel) after the Phase 15D
+  review; one CSS correction keeps the win-rate percentage inside its ring. Awaiting native validation.
+
+- Adaptive panel layout (Phase 15C.8, not in any package): the panel is placed from measured rectangles. Preferred size 900 x 600
+  logical units (experimental), growing upward from the card, a 12 unit clearance above a measured carousel (the confirmed 5 px
+  overlap of the 760 x 480 panel is corrected), a conservative 760 x 480 fallback when the carousel cannot be measured, weighted
+  list column widths and roomy text steps for wide panels, shorter period and pager bands. New `styles/adaptive.css`; the output
+  pins are updated again; harness fixtures gained a carousel and 9 geometry tests were added. Python, DGI and SettingsLab untouched.
+
 - Premium visual refinement (Phase 14C, second pass): DK slash emblem and DRIFTKINGS MODS wordmark, lighter outline icon family
   (35 PNG files regenerated, same names), full-width segmented tabs in the order Overview, Vehicles, Finance, History, grouped period
   selector with a real battle-count summary, a "Current" scope chip (no live claim), sentence-case denser cards, a continuous 100-tick

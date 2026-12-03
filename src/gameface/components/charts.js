@@ -1,7 +1,4 @@
-    // ---- Charts (Phase 14C). Small shapes built from plain boxes (no canvas, no SVG, no library) and drawn only from
-    // real finite values: an unavailable value gets an unlit ring or no bar at all, never a placeholder trend.
-    // Tick ring: RING_TICKS short bars rotated around the centre, clockwise from twelve o'clock. The lit ticks show the
-    // percentage rounded to the nearest tick; the exact number is always printed beside it by the caller.
+    // Tick ring for vehicle details and for Overview when SVG construction is unavailable.
     function ring(parent, percent, color, label) {
         var node = add(parent, 'div', 'dss-ring'), real = finite(percent), i, tick, lit = 0;
         node.setAttribute('role', 'meter');
@@ -18,6 +15,60 @@
             if (i < lit && color) { tick.style.background = color; }
         }
         return node;
+    }
+    var svgRingUnavailable = false;
+
+    function overviewRing(parent, percent, color) {
+        if (!svgRingUnavailable && typeof doc.createElementNS === 'function') {
+            try {
+                var ns = 'http://www.w3.org/2000/svg';
+                var wrapper = doc.createElement('div'), svg = doc.createElementNS(ns, 'svg');
+                if (svg.namespaceURI && svg.namespaceURI !== ns) { throw new Error('Unsupported SVG namespace'); }
+                wrapper.className = 'dss-ring dss-svg-ring';
+                wrapper.setAttribute('role', 'meter');
+                wrapper.setAttribute('aria-label', 'Win rate');
+                if (percent !== null) { wrapper.setAttribute('aria-valuenow', percent.toFixed(1)); }
+                else { wrapper.setAttribute('aria-valuetext', 'Unavailable'); }
+                svg.setAttribute('viewBox', '0 0 70 70');
+                svg.setAttribute('width', '70');
+                svg.setAttribute('height', '70');
+                svg.setAttribute('aria-hidden', 'true');
+                var track = doc.createElementNS(ns, 'circle');
+                track.setAttribute('cx', '35');
+                track.setAttribute('cy', '35');
+                track.setAttribute('r', '31');
+                track.setAttribute('fill', 'none');
+                track.setAttribute('stroke', percent === null ? '#2a2c2e' : '#34373a');
+                track.setAttribute('stroke-width', '6');
+                svg.appendChild(track);
+                var geometry = winRateArc(percent);
+                if (geometry) {
+                    var progress = doc.createElementNS(ns, 'path');
+                    progress.setAttribute('d', geometry);
+                    progress.setAttribute('fill', 'none');
+                    progress.setAttribute('stroke', color || '#779a51');
+                    progress.setAttribute('stroke-width', '6');
+                    progress.setAttribute('stroke-linecap', 'round');
+                    svg.appendChild(progress);
+                }
+                wrapper.appendChild(svg);
+                parent.appendChild(wrapper);
+                return;
+            } catch (error) {
+                svgRingUnavailable = true;
+            }
+        }
+        ring(parent, percent, color, 'Win rate');
+    }
+
+    function winRateArc(percent) {
+        if (!finite(percent) || percent <= 0 || percent > 100) { return ''; }
+        var full = 'M35 4 A31 31 0 1 1 35 66 A31 31 0 1 1 35 4';
+        if (percent === 100) { return full; }
+        var angle = percent * Math.PI / 50;
+        var x = 35 + 31 * Math.sin(angle), y = 35 - 31 * Math.cos(angle);
+        if (x === 35 && y === 4) { return percent > 50 ? full : ''; }
+        return 'M35 4 A31 31 0 ' + (percent > 50 ? '1' : '0') + ' 1 ' + x + ' ' + y;
     }
     // One bar split into parts that share the whole: parts are {value, className, label}. Only finite positive values
     // get a segment; with no positive total nothing is drawn.

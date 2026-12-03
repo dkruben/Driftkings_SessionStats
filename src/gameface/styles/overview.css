@@ -1,0 +1,68 @@
+.dss-overview .dss-hero { min-height: 112rem; padding: 7rem 8rem; }
+.dss-overview .dss-hero > .dss-label { color: #d3cbbb; }
+.dss-overview .dss-hero-battles .dss-bar-track { margin-top: 5rem; }
+.dss-overview .dss-hero-rate .dss-ring { top: 29rem; }
+.dss-overview .dss-hero-rate .dss-value { top: 53rem; z-index: 1; font-size: 15rem; line-height: 22rem; }
+.dss-svg-ring svg { width: 100%; height: 100%; }
+.dss-overview .dss-hero-wn8 { display: flex; flex-direction: column; }
+.dss-overview .dss-hero-wn8 .dss-value { font-size: 32rem; line-height: 36rem; }
+.dss-overview .dss-chip {
+    display: block;
+    align-self: flex-start;
+    padding: 0 5rem;
+    max-width: 100%;
+    white-space: normal;
+    letter-spacing: 0;
+}
+.dss-overview .dss-hero-note { white-space: normal; }
+.dss-overview .dss-hero-wnx { border-style: solid; border-top-color: #66625a; }
+
+.dss-overview .dss-section-title { margin-top: 8rem; }
+.dss-overview-metrics .dss-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5rem 7rem 11rem;
+    border-color: rgba(255, 255, 255, .09);
+}
+.dss-overview-metrics .dss-label {
+    min-height: 18rem;
+    padding-left: 22rem;
+    white-space: normal;
+    line-height: 15rem;
+    color: #ccc4b4;
+}
+.dss-overview-metrics .dss-value { line-height: 21rem; }
+.dss-overview-metrics .dss-meter {
+    position: absolute;
+    bottom: 5rem;
+    left: 7rem;
+    right: 7rem;
+    margin: 0;
+}
+.dss-native-stat-slot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18rem;
+    height: 18rem;
+    overflow: hidden;
+}
+.dss-native-stat-image { position: absolute; width: 18rem; height: 18rem; top: 0; left: 0; }
+/* The efficiency sprites have substantially more transparent padding than tank XP. */
+.dss-native-stat-damage { width: 60rem; height: 60rem; top: -21rem; left: -21rem; }
+.dss-native-stat-assistance { width: 44rem; height: 44rem; top: -13rem; left: -13rem; }
+
+/* Phase 16B refinement: the WN8 card stays the highlighted card with a calmer glow; equal inner padding on every card. */
+.dss-overview .dss-hero-wn8 {
+    border-color: rgba(228, 163, 83, .32);
+    border-top-width: 2rem;
+    background: linear-gradient(135deg, rgba(217, 130, 25, .14), rgba(255, 255, 255, .02) 64%);
+    box-shadow: none;
+}
+.dss-overview .dss-hero-wn8 .dss-value { font-weight: 600; }
+.dss-overview .dss-hero > .dss-label { color: #cfc8b8; }
+.dss-overview .dss-hero .dss-label, .dss-overview-metrics .dss-label { letter-spacing: 0; }
+.dss-overview-metrics .dss-stat { padding: 5rem 8rem 11rem; border-color: rgba(255, 255, 255, .08); }
+.dss-overview-metrics .dss-meter { left: 8rem; right: 8rem; }
+.dss-overview-metrics .dss-label { color: #c4bcac; }

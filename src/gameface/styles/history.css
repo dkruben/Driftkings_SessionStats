@@ -1,0 +1,37 @@
+.dss-history-list { overflow-x: auto; }
+.dss-history-list .dss-row {
+    min-width: 670rem;
+    border-left-width: 2rem;
+}
+.dss-history-list .dss-row-head { border-left: 2rem solid transparent; }
+.dss-history-list .dss-row-body {
+    height: 42rem;
+    cursor: default;
+    background: transparent;
+}
+.dss-history-list .dss-row-alt { background: rgba(255, 255, 255, .035); }
+.dss-history-list .dss-row-body .dss-cell { line-height: 20rem; }
+.dss-history-list .dss-row-body .dss-history-date { line-height: 15rem; }
+.dss-history-day, .dss-history-time, .dss-history-list .dss-vehicle-tier { display: block; }
+.dss-history-time, .dss-history-list .dss-vehicle-tier {
+    color: #b4b2a7;
+    font-size: 11rem;
+    line-height: 13rem;
+}
+.dss-history-list .dss-vehicle-info { min-height: 20rem; }
+.dss-history-list .dss-vehicle-tier { margin-left: 28rem; }
+.dss-history-list .dss-history-map { color: #e2ded1; }
+.dss-history-list .dss-pill { border-radius: 4rem; }
+.dss-history-list .dss-res-ico { top: 2rem; }
+.dss-history-list .dss-history-wn8 { font-weight: 700; }
+
+/* Phase 16B refinement: room before the vehicle column, a clear order of importance (result, damage, then the other statistics). */
+.dss-history-list .dss-history-date { padding-left: 4rem; }
+.dss-history-list .dss-history-day { color: #e2ded1; font-size: 13rem; }
+.dss-history-list .dss-row-body .dss-vehicle-identity { padding-left: 6rem; }
+.dss-history-list .dss-history-map { font-size: 13rem; }
+.dss-history-list .dss-history-damage { color: #f1ede1; font-weight: 700; }
+.dss-history-list .dss-history-stat { color: #cfcabb; }
+.dss-history-list .dss-row-head .dss-cell:first-child { padding-left: 4rem; }
+.dss-history-list .dss-history-time { margin-top: 2rem; }
+.dss-roomy .dss-history-list .dss-row-body { height: 36rem; }

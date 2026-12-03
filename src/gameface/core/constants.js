@@ -6,7 +6,16 @@ var marker = 'driftkings_sessionstats';
 var columnSelector = '[class*="HangarScreen_userMissions_"]';
 var neighborSelector = '.dk-moe, .dk-moe-card, .dk-moe-detail';
 var MIN_WIDTH_UNITS = 205, HEIGHT_UNITS = 64, GAP_UNITS = 8, MARGIN_UNITS = 8;
-var PANEL_UNITS = 760, PANEL_MIN_UNITS = 420, PANEL_HEIGHT_UNITS = 480, PANEL_MIN_HEIGHT_UNITS = 240;
+// Phase 15C.8 adaptive panel. PANEL_UNITS x PANEL_HEIGHT_UNITS is the preferred (experimental) size; the Phase 14C size
+// (PANEL_BASE_*) is the conservative fallback used when the carousel cannot be measured reliably. Everything is in logical
+// units (the native scaled rem, see unitOf). CAROUSEL_CLEARANCE_UNITS is the positive gap kept above a measured carousel;
+// FALLBACK_RESERVE_UNITS is the bottom strip reserved when it is not measured (the carousel top was 354 units above the
+// viewport bottom at the native 2560x1440 capture). PANEL_ROOMY_UNITS is the width from which the larger text steps apply.
+var PANEL_UNITS = 900, PANEL_MIN_UNITS = 420, PANEL_HEIGHT_UNITS = 600, PANEL_MIN_HEIGHT_UNITS = 240;
+var PANEL_BASE_UNITS = 760, PANEL_BASE_HEIGHT_UNITS = 480, PANEL_ROOMY_UNITS = 840;
+var CAROUSEL_CLEARANCE_UNITS = 12, FALLBACK_RESERVE_UNITS = 360;
+var carouselSelector = '[data-test-id="vehicle-carousel"], [aria-label="Vehicle carousel"], [class*="Page_carousel_"]';
+var carouselControlsSelector = '[class*="Page_carouselButtons_"], [class*="Page_filterTrigger_"]';
 var RETRY_DELAY_MS = 250, RETRY_LIMIT = 20, REQUEST_TIMEOUT_MS = 4000, SEARCH_DELAY_MS = 300;
 var PAGE = 8, DASH = '—';
 var RETRYABLE = {anchor_missing: true, anchor_not_visible: true, invalid_bounds: true};

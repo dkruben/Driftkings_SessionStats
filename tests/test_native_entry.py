@@ -13,6 +13,34 @@ from test_collector import Event, Scheduler, event_args, result
 
 
 class NativeEntryTests(unittest.TestCase):
+    def test_vehicle_metadata_keeps_the_native_descriptor_identity(self):
+        filename = os.path.join(os.path.dirname(__file__), '..', 'src', 'python', 'gui', 'mods',
+                                'mod_driftkings_sessionstats.py')
+        entry = {'__name__': 'dss_metadata_fixture'}
+        with open(filename, 'rb') as stream:
+            eval(compile(stream.read(), filename, 'exec'), entry)
+        old_items = sys.modules.get('items')
+        items = types.ModuleType('items')
+        descriptor = type('Descriptor', (), {'userString': u'Localized Tiger I', 'level': 11,
+                                              'tags': {'heavyTank', 'premium'}})()
+        descriptor.name = 'germany:G04_PzVI_Tiger_I_IGR'
+        descriptors = {49: descriptor}
+        items.vehicles = types.ModuleType('vehicles')
+        items.vehicles.getVehicleType = descriptors.__getitem__
+        sys.modules['items'] = items
+        try:
+            metadata = entry['_vehicle_metadata']
+            self.assertEqual(metadata('49'), {'name': u'Localized Tiger I', 'tier': 11,
+                                               'class': 'heavyTank', 'icon': descriptor.name})
+            del descriptor.name
+            self.assertIsNone(metadata('49')['icon'])
+            self.assertIsNone(metadata('50'))
+        finally:
+            if old_items is None:
+                del sys.modules['items']
+            else:
+                sys.modules['items'] = old_items
+
     def test_native_account_avatar_replay_and_shutdown(self):
         root = tempfile.mkdtemp(prefix='dss-native-double-')
         self.addCleanup(shutil.rmtree, root)

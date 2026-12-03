@@ -101,5 +101,6 @@ function mount(window, source) {
     var panelResult = null, panelDirty = false, panelError = null, searchTimer = null;
     var resetDesire = null, resetNotice = null, confirming = false;
     var footerSummary = null, footerPeriod = null;
+    var watchedCarousel = null, widthExtra = 0, rebuilding = false, lastGeometry = null;   // adaptive panel (Phase 15C.8)
     var palette = null;   // colours from Python (results, unavailable, interface); null until first response
 

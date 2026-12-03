@@ -199,6 +199,7 @@ def _vehicle_metadata(vehicle_id):
         from items import vehicles
         descriptor = vehicles.getVehicleType(int(vehicle_id))
         return {'name': label(descriptor.userString, 'vehicle name'), 'tier': descriptor.level,
+                'icon': getattr(descriptor, 'name', None),
                 'class': next((tag for tag in ('lightTank', 'mediumTank', 'heavyTank', 'AT-SPG', 'SPG')
                                if tag in descriptor.tags), None)}
     except Exception:

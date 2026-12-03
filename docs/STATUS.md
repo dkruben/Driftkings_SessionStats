@@ -33,6 +33,46 @@
   (`cmp1.png` to `cmp4.png`) were published in commit `c91cbe3`; they were removed from tracking afterwards, but remain
   reachable through that historical commit (history was not rewritten).
 
+## Alpha.12 candidate (Phase 16A, awaiting native validation)
+
+- Version `0.1.0-alpha.12-ui.1`, 483,859 bytes, 68 entries, SHA-256 `0b47af35cb3dd0fd200ed693377783711a212616a24cb84b3d08f454a53f7ed9`
+  (`dist\alpha.12-ui.1\`, built with CPython 2.7.18 and verified: inventory exact, ZIP CRC ok, 27 modules imported from the archive).
+  Packaged `hangar.js` (SHA-256 `2f3d3006…8626`, 96,820 bytes) and `widget.css` (`143f79ce…db4f7b`, 42,145 bytes) equal the assembled sources.
+- **Source provenance:** base commit `c8fe8e7f026ef602db8cd4503547a42b9080a111` plus an uncommitted working tree (Phases 15C.4 to 15C.8 and
+  the Phase 15D CSS correction). The candidate is not that commit. Digest of the 130 LF-normalised files under `src`, `tools` and `tests`
+  (including untracked ones): `cb20f7f82b7039085e89f0de33dfabf5a24b95e7c052b30e3ca19531c0637a31`; the per-file manifest is in
+  `E:\DK_Archive\SessionStats\candidates\phase16a\source_manifest_sha256.txt`.
+- Installed on the NA client only (`D:\Games\World_of_Tanks_NA\mods\2.4.2.1`, client v.2.4.2.1 #1012) on 2026-12-03. The game was not launched by
+  the installation. **Native validation is pending; alpha.10 remains the accepted runtime baseline.**
+- Changes versus alpha.11: adaptive 900 x 600 panel with carousel clearance, SVG win-rate ring, native vehicle and statistic artwork
+  resolved from the installed client, one optional `icon` field in vehicle metadata, roomy text steps and a size correction that keeps the
+  ring percentage inside its ring. Collector, storage, statistics, finance and WNX policy are unchanged; no new requests.
+- Alpha.11 (`0.1.0-alpha.11-ui.1`, 454,468 bytes, SHA-256 `8008d8895b96beba89c4a461d82aca5cb74aa9b5707bf9c1af4fc457c4207ab4`,
+  `dist\alpha.11-ui.1\`) was installed on NA in Phase 15B. It was never accepted as a baseline and the owner's validation result is not
+  recorded here. It was the installed package until alpha.12 replaced it.
+- Rollback copies outside the game: `E:\DK_Archive\SessionStats\rollback\phase16a-preinstall\` (alpha.11 as installed, and alpha.10).
+- Phase 15D (integrated review): 352 Python 2.7 tests, 352 Python 3 tests (2 justified skips: the throwaway package builds need
+  Python 2.7) and 119 harness tests passed. The three Phase 15C.3 probe files were archived to
+  `E:\DK_Archive\SessionStats\research\phase15c3-probes\` (`prototype\mod_driftkings_sessionstats_probe15c3.py`,
+  `prototype\native_visual_probe.js`, `tests\test_native_visual_probe.js`, with `SHA256SUMS.txt`).
+
+## Alpha.12 final visual candidate (Phase 16C, awaiting native validation)
+
+- Version `0.1.0-alpha.12-ui.2`, 488,072 bytes, 68 entries, SHA-256 `44409db248cbebc24fd8a1ed899b3f3531acd727f04d634a6e63d9cef8ed6f71`
+  (`dist\alpha.12-ui.2\`, CPython 2.7.18, verified: inventory exact, ZIP CRC ok, 27 modules imported). `hangar.js` `9eff366f…6b4a`
+  (96,902 bytes) and `widget.css` `e56a0b57…3dfd` (46,276 bytes) equal the assembled sources. It supersedes `0.1.0-alpha.12-ui.1`
+  (SHA-256 `0b47af35…ed9`, kept in `dist\alpha.12-ui.1\`), which is the pre-install backup in
+  `E:\DK_Archive\SessionStats\rollback\phase16c-preinstall\`.
+- Differences from alpha.12-ui.1: the Phase 16B visual refinement (CSS and five History class hooks) plus two corrections found in
+  the owner's native screenshots: the win-rate text is 15 units (the "100.0%" text, 64 px at 19 units, exceeded the 58 px ring
+  interior) and History rows are 36 units with a 2 unit gap between the date and the time (the gap was 0). Python modules are
+  byte-identical except the generated `colors_default.pyc` (build-directory path and timestamp only; the embedded defaults are verified equal).
+- **Source provenance:** base commit `c8fe8e7f026ef602db8cd4503547a42b9080a111` plus an uncommitted working tree. Digest of the 130
+  LF-normalised files under `src`, `tools` and `tests`: `cc7b53f47f09614eccc45dbc578116137d82e56df2cb46de364719914fa02158`
+  (manifest in `E:\DK_Archive\SessionStats\candidates\phase16c\source_manifest_sha256.txt`).
+- Installed on NA only on 2026-12-03. The ring and History corrections are verified only in Chromium; the native font width and
+  the detail portrait remain to be confirmed in the client. **Alpha.10 remains the accepted runtime baseline.**
+
 ## Validated
 
 - Schema 2 partitioned storage, with a migration validated on NA; Schema 1 remains readable.

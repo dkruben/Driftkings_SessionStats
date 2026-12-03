@@ -9,8 +9,8 @@ Run everything from the repository root in PowerShell.
 tools\test.ps1
 ```
 
-Runs the full unittest discovery on Python 2.7 and Python 3 (`PYTHONPATH=src\python`; 343 tests each since Phase 14B) and the
-85-test Gameface harness (`node tests\test_hangar_harness.js`, which needs a `python` or `py` on the PATH, or `DSS_PYTHON`, to
+Runs the full unittest discovery on Python 2.7 and Python 3 (`PYTHONPATH=src\python`; 352 tests each since Phase 15D (Python 3 skips the two throwaway-package build tests, which need Python 2.7)) and the
+119-test Gameface harness (`node tests\test_hangar_harness.js`, which needs a `python` or `py` on the PATH, or `DSS_PYTHON`, to
 assemble the Gameface sources). `tests\test_packages.py` checks the package tree, imports every module alone in a fresh
 interpreter, the shared logger, the lazy storage imports, the layer rules and the build inventory.
 `tests\test_gameface_assembly.py` checks the Gameface fragment inventory, the runtime order, line-ending independence and that the
@@ -59,7 +59,10 @@ python prototype\build_ui_preview.py        # writes prototype\ui_preview.html (
 Open it in a browser; URL parameters `scenario`, `view`, `period`, `scale`, `open` select the state (`scroll=N` scrolls the panel
 content, `measure=1` overlays the list of clipped labels). Package images are embedded as data URIs from the same files. It renders in Chromium,
 not Gameface, and its screenshots are in `prototype\ui_preview_screens\`.
-Visual references (`prototype/modern_reference/`) and the side-by-side comparison sheets
+The preview is native-geometry aware (Phase 15C.8): the unit is scale x window height / 1440, the mission column ends at 603 and the
+carousel is 354 units high (`?carousel=single|double|none`, `?geom=1` prints the panel rectangle, carousel clearance and remaining
+scroll as JSON in the page title). That geometry is synthetic apart from the 2560 x 1440 native measurements in
+`docs/ARCHITECTURE.md`. Visual references (`prototype/modern_reference/`) and the side-by-side comparison sheets
 (`prototype/ui_preview_screens/14c/comparisons/`) are local-only: they contain third-party reference artwork, are listed in
 `.gitignore` and must not be committed. The standalone synthetic UI screenshots in `prototype/ui_preview_screens/` are tracked.
 

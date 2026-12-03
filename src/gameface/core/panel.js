@@ -22,7 +22,7 @@
         if (!wanted) { return; }
         if (!panelResult || panelResult.key !== wanted.key) { note(content, 'Loading…'); return; }
         var value = panelResult.value;
-        if (area === 'overview') { overviewBody(content, value.summary); }
+        if (area === 'overview') { overviewBody(content, value.summary, true); }
         else if (area === 'vehicles') { vehiclesBody(content, value.page); }
         else if (area === 'vehicle') { vehicleBody(content, value); }
         else if (area === 'finance') { financeBody(content, value); }
@@ -74,9 +74,10 @@
         resetButton.className = 'dss-reset' + (latest < 0 || resetDesire ? ' dss-off' : '');
         confirm.style.display = confirming ? 'flex' : 'none';
         toolbar.style.display = area === 'vehicles' ? 'flex' : 'none';
-        tierButton.textContent = 'Tier: ' + (tier === null ? 'All' : ROMAN[tier - 1]);
+        tierButton.textContent = 'Tier: ' + (tier === null ? 'All' : vehicleTierLabel(tier));
         classButton.textContent = 'Class: ' + classLabel(vehicleClass);
         footerText.textContent = footerLine();
+        disposeNativeImages();
         clear(content);
         clear(pagerBar);
         if (panelOpen) { buildContent(wanted); }

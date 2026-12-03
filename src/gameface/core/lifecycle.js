@@ -2,6 +2,7 @@
     function dispose() {
         if (stopped) { return; }
         stopped = true;
+        disposeNativeImages();
         cancelInflight();
         cancelRetry();
         if (searchTimer !== null) { window.clearTimeout(searchTimer); searchTimer = null; }

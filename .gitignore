@@ -36,3 +36,5 @@ wnxexp*.json
 # Local-only visual references and comparison sheets (they contain third-party reference artwork; never publish)
 prototype/modern_reference/
 prototype/ui_preview_screens/14c/comparisons/
+prototype/ui_preview_screens/15c8/
+prototype/ui_preview_screens/16b/

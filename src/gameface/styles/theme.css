@@ -225,3 +225,9 @@
 /* ---- Empty state --------------------------------------------------------------------------------------------- */
 .dss-empty { position: relative; padding: 46rem 10rem 12rem; border-radius: 4rem; }
 .dss-empty-mark { position: absolute; left: 50%; top: 10rem; width: 40rem; height: 22rem; margin-left: -20rem; opacity: .6; }
+
+/* Phase 16B refinement: table headers read clearly on the dark rows; the rating-coverage footer is secondary. */
+.dss-row-head { background: rgba(255, 255, 255, .035); border-bottom-color: rgba(217, 130, 25, .6); }
+.dss-row-head .dss-cell, .dss-sort { color: #d2ccbc; }
+.dss-footer { background: rgba(0, 0, 0, .12); border-top-color: rgba(255, 255, 255, .05); }
+.dss-footer-text { color: #8a8a82; font-size: 11rem; }

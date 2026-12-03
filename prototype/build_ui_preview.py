@@ -9,7 +9,11 @@ shapes, ratings, colour classes and finance values are exactly what the game wou
 Run with Python 3 from the repository root:   python prototype\\build_ui_preview.py
 Open prototype\\ui_preview.html in a browser. URL parameters for a fixed state:
     ?scenario=many|empty|one|negative|large &view=overview|vehicles|history|finance &period=current|6h|24h|7d
-    &scale=0.85|1|1.25|1.5 &open=1
+    &scale=0.85|1|1.25|1.5 &open=1 &carousel=single|double|none &fixedunit=1
+Synthetic geometry (Phase 15C.8): the unit is scale x (window height / 1440) so a 1080p window behaves like a scaled 1440p
+client; the carousel is 354 units (single row, the height measured natively at 2560x1440) or 456 units (double row, an
+assumption). fixedunit=1 keeps the unit at the plain scale. Environment: DSS_PREVIEW_DIR (a folder holding an earlier
+hangar.js and widget.css) and DSS_PREVIEW_OUT (output file) build the "before" preview.
 The preview shows Chromium rendering, not Gameface. Vehicle filters, sorting and paging are applied by the preview
 backend over the precomputed full lists; reset is simulated (data unchanged).
 """
@@ -191,9 +195,11 @@ body { margin: 0; height: 100vh; overflow: hidden; color: #EAE6D8; font: 14rem A
 #controls { position: fixed; left: 10px; top: 8px; z-index: 50; padding: 5px 9px; background: rgba(0,0,0,.65);
   border: 1px solid rgba(255,255,255,.18); font: 12px Arial, sans-serif; color: #cfcbbd }
 #controls select, #controls button { font: 12px Arial; margin: 0 8px 0 3px }
-#carousel { position: fixed; left: 0; right: 0; bottom: 0; height: 110px; background: rgba(0,0,0,.55);
+#carousel { position: fixed; left: 0; right: 0; bottom: 0; height: 354rem; background: rgba(0,0,0,.55);
   border-top: 1px solid rgba(255,255,255,.12); color: #77776f; font: 12px Arial; padding: 8px 14px }
-#column { position: fixed; right: 28rem; top: 120rem; width: 300rem }
+/* Synthetic mission column matched to the native 2560x1440 measurement: the SessionStats card (and the panel) top is 611, the panel's
+   right edge 2185, so the column left is 2193 (8 units gap) and its bottom 603. The column's width and top are assumptions. */
+#column { position: fixed; right: 67rem; top: 120rem; width: 300rem }
 .card { height: 64rem; margin-bottom: 8rem; padding: 12rem; background: rgba(17,18,18,.35);
   border: 1px solid rgba(255,255,255,.16); font: 16rem Arial }
 .card small { display: block; color: #a5a59b; font-size: 12rem }
@@ -213,8 +219,9 @@ body { margin: 0; height: 100vh; overflow: hidden; color: #EAE6D8; font: 14rem A
   <div class="card">Daily Missions<small>2 / 3 completed</small></div>
   <div class="card">Bonus Mission<small>Earn base experience</small></div>
   <div class="card">Marks on Gun<small>Leopard 1 &middot; 92.38%</small></div>
+  <div class="card" style="height:267rem;margin-bottom:0">Event progress<small>synthetic filler so the last member ends at 603</small></div>
 </div>
-<div id="carousel">vehicle carousel (placeholder)</div>
+<div id="carousel" data-test-id="vehicle-carousel">vehicle carousel (placeholder; synthetic height)</div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 window.__dssCss = __CSS__;
@@ -301,9 +308,20 @@ __HANGAR__
     window.DGI = {engineModel: {createModelSource: function () { return source; }}};
 
     function setScale(value) {
-        document.documentElement.style.fontSize = value + 'px';
+        var base = params.get('fixedunit') === '1' ? 1 : window.innerHeight / 1440;
+        document.documentElement.style.fontSize = (value * base) + 'px';
         window.dispatchEvent(new Event('resize'));
     }
+    (function () {
+        var mode = params.get('carousel'), box = document.getElementById('carousel');
+        if (mode === 'none') { box.style.display = 'none'; }
+        if (mode === 'double') { box.style.height = '456rem'; }
+        window.addEventListener('resize', function () { if (params.get('fixedunit') !== '1') { setScaleQuiet(); } });
+        function setScaleQuiet() {
+            var next = (parseFloat(document.getElementById('scale').value) * window.innerHeight / 1440) + 'px';
+            if (document.documentElement.style.fontSize !== next) { document.documentElement.style.fontSize = next; }
+        }
+    }());
     var scaleSelect = document.getElementById('scale'), scenarioSelect = document.getElementById('scenario');
     scaleSelect.value = params.get('scale') || '1';
     scenarioSelect.value = scenarioName;
@@ -357,6 +375,38 @@ if (new URLSearchParams(location.search).get('measure')) {
     };
     setInterval(report, 600);
 }
+// Optional (?geom=1): prints the synthetic panel geometry (Chromium rects, in pixels and units) as JSON in #dss-geom and in
+// document.title, and draws it in the page. Synthetic preview geometry; not a native measurement.
+if (new URLSearchParams(location.search).get('geom')) {
+    var geom = function () {
+        var rect = function (node) {
+            if (!node || node.getBoundingClientRect().width === 0) { return null; }
+            var r = node.getBoundingClientRect();
+            return {l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height)};
+        };
+        var panel = document.querySelector('.dss-panel'), car = document.getElementById('carousel'), col = document.getElementById('column');
+        var content = document.querySelector('.dss-content'), unit = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        var p = panel && getComputedStyle(panel).display !== 'none' ? rect(panel) : null, c = getComputedStyle(car).display === 'none' ? null : rect(car);
+        var wide = null;
+        if (content) { wide = Array.prototype.slice.call(content.querySelectorAll('.dss-list, .dss-row')).reduce(function (m, n) { return Math.max(m, n.scrollWidth - n.clientWidth); }, 0); }
+        var out = {viewport: [innerWidth, innerHeight], unit: Math.round(unit * 1000) / 1000, panel: p, carousel: c, column: rect(col),
+            panelUnits: p ? [Math.round(p.w / unit), Math.round(p.h / unit)] : null,
+            carouselClearancePx: p && c ? c.t - p.b : null,
+            missionClearancePx: p && rect(col) ? rect(col).l - p.r : null,
+            contentOverflowY: content ? content.scrollHeight - content.clientHeight : null, contentOverflowX: wide,
+            state: panel ? panel.getAttribute('data-dss-panel') : null, mode: panel ? panel.getAttribute('data-dss-geometry') : null};
+        var pre = document.getElementById('dss-geom');
+        if (!pre) {
+            pre = document.createElement('pre');
+            pre.id = 'dss-geom';
+            pre.style.cssText = 'position:fixed;left:8px;top:44px;margin:0;padding:4px 8px;background:#000;color:#9f9;font:12px monospace;z-index:99;max-width:1200px;white-space:pre-wrap';
+            document.body.appendChild(pre);
+        }
+        pre.textContent = JSON.stringify(out);
+        document.title = JSON.stringify(out);
+    };
+    setInterval(geom, 500);
+}
 // Optional (?scroll=N): scrolls the panel content once the view has rendered, to show lower sections in a screenshot.
 if (new URLSearchParams(location.search).get('scroll')) {
     setTimeout(function () {
@@ -393,8 +443,15 @@ def build():
     for name in ('many', 'one', 'empty', 'negative', 'large'):
         scenarios[name] = collect(name)
     # The same assembled runtime files as the package build and the harness (tools/build_wotmod.py).
-    script = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js').decode('utf-8')
-    css = inline_images(build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'widget.css').decode('utf-8'))
+    earlier = os.environ.get('DSS_PREVIEW_DIR')
+    if earlier:
+        with io.open(os.path.join(earlier, 'hangar.js'), encoding='utf-8', newline='') as stream:
+            script = stream.read()
+        with io.open(os.path.join(earlier, 'widget.css'), encoding='utf-8', newline='') as stream:
+            css = inline_images(stream.read())
+    else:
+        script = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js').decode('utf-8')
+        css = inline_images(build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'widget.css').decode('utf-8'))
     # The renderer is shipped as a module with `export default`; the preview needs the plugin object and a stylesheet
     # URL it can load outside the game, and nothing else is changed.
     assert script.count('export default {') == 1
@@ -405,7 +462,7 @@ def build():
     payload = json.dumps(scenarios, separators=(',', ':'), ensure_ascii=False).replace('<', '\\u003c')
     page = (TEMPLATE.replace('__DATA__', payload).replace('__CSS__', json.dumps(css))
             .replace('__HANGAR__', script))
-    target = os.path.join(ROOT, 'prototype', 'ui_preview.html')
+    target = os.environ.get('DSS_PREVIEW_OUT') or os.path.join(ROOT, 'prototype', 'ui_preview.html')
     with io.open(target, 'w', encoding='utf-8', newline='\n') as stream:
         stream.write(page)
     print('wrote %s (%d bytes)' % (target, os.path.getsize(target)))
