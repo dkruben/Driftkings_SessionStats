@@ -1190,7 +1190,7 @@ test('finance tab: activation requests the finance operation for the current ses
     const h = await openFinance(null);
     assert.equal(last(h).operation, 'finance');
     assert.deepEqual(last(h).args, { period: 'current', offset: 0, limit: 8 });
-    assert.equal(nodesWith(h, 'dss-area').map(node => node.textContent).join('|'), 'Overview|Vehicles|History|Finance');
+    assert.equal(nodesWith(h, 'dss-area').map(node => node.textContent).join('|'), 'Overview|Vehicles|Finance|History');
 });
 
 test('finance: period selection re-requests the finance operation with the chosen period', async () => {
@@ -1374,7 +1374,7 @@ test('modern chrome: brand mark in the header and a glyph in every area tab with
     assert.ok(hasClass(nodesWith(h, 'dss-mark')[0], 'dss-ico-brand-emblem'), 'the mark is the emblem image (Phase 14C)');
     assert.equal(nodesWith(h, 'dss-mark-bar').length, 0, 'no CSS-drawn bars any more (Phase 14C)');
     const areas = nodesWith(h, 'dss-area');
-    assert.deepEqual(areas.map(node => node.textContent), ['Overview', 'Vehicles', 'History', 'Finance']);
+    assert.deepEqual(areas.map(node => node.textContent), ['Overview', 'Vehicles', 'Finance', 'History']);   // Phase 14C refinement: the owner's tab order
     areas.forEach(node => assert.equal(node.children.filter(child => hasClass(child, 'dss-glyph')).length, 1, node.textContent + ' glyph'));
 });
 
@@ -1499,19 +1499,19 @@ test('premium navigation: the active tab uses the orange icon variant and the ot
     clickNode(h.part('dss-widget'));
     h.respond(last(h), overviewValue(FULL_SUMMARY));
     const glyphs = () => nodesWith(h, 'dss-glyph').map(node => (node.className.match(/dss-ico-(nav-[a-z]+(-active)?)/) || [])[1]);
-    assert.deepEqual(glyphs(), ['nav-overview-active', 'nav-vehicles', 'nav-history', 'nav-finance']);
+    assert.deepEqual(glyphs(), ['nav-overview-active', 'nav-vehicles', 'nav-finance', 'nav-history']);
     clickNode(nodeByText(h, 'dss-area', 'History'));
-    assert.deepEqual(glyphs(), ['nav-overview', 'nav-vehicles', 'nav-history-active', 'nav-finance']);
+    assert.deepEqual(glyphs(), ['nav-overview', 'nav-vehicles', 'nav-finance', 'nav-history-active']);
 });
 
 test('premium ring: lit ticks follow the win rate, an unavailable rate lights none and says so', async () => {
-    const cases = [[25, 10], [0, 0], [100, 40], [62.5, 25], [null, 0]];
+    const cases = [[25, 25], [0, 0], [100, 100], [62.5, 63], [null, 0]];   // 100 ticks: a continuous ring
     for (const item of cases) {
         const h = await openHarness();
         clickNode(h.part('dss-widget'));
         h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: item[0] })));
         const ring = nodesWith(h, 'dss-ring')[0];
-        assert.equal(ring.children.length, 40, 'forty ticks');
+        assert.equal(ring.children.length, 100, 'one hundred ticks');
         assert.equal(ticks(ring), item[1], 'win rate ' + item[0]);
         assert.equal(hasClass(ring, 'dss-ring-off'), item[0] === null);
         assert.equal(ring.getAttribute('aria-valuenow'), item[0] === null ? null : item[0].toFixed(1));
@@ -1519,13 +1519,13 @@ test('premium ring: lit ticks follow the win rate, an unavailable rate lights no
     }
 });
 
-test('premium ring: lit ticks take the Python classification colour', async () => {
+test('premium ring: lit ticks take the Python victory colour; the rating keeps its classification colour', async () => {
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
     h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
     const lit = nodesWith(h, 'dss-tick-on');
-    assert.equal(lit.length, 10);
-    lit.forEach(tick => assert.equal(tick.style.background, '#930D0D'));
+    assert.equal(lit.length, 25);
+    lit.forEach(tick => assert.equal(tick.style.background, '#91BD70', 'the progress is green, from the Python result palette'));
 });
 
 test('premium overview: WN8 gets its own card with the class label and coverage, and WNX stays disabled', async () => {
@@ -1696,6 +1696,34 @@ test('premium theme: the new assembled rules use rem only and keep the panel ins
     assert.ok(theme.indexOf('px') < 0 || !/[0-9]px/.test(theme.replace(/1px solid/g, '')), 'borders only use 1px');
     assert.ok(/PANEL_MIN_UNITS = 420/.test(SCRIPT) && /PANEL_MIN_HEIGHT_UNITS = 240/.test(SCRIPT), 'placement guards are unchanged');
     assert.ok(!/(^|[^-])animation\s*:|@keyframes|transition\s*:/.test(css), 'no animation');
+});
+
+test('refinement: the header chip states the scope and the period summary carries the real battle count', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    assert.equal(nodesWith(h, 'dss-period-summary')[0].textContent, '', 'no count before the overview loads');
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    assert.equal(nodesWith(h, 'dss-period-summary')[0].textContent, '4 battles');
+    const chip = nodesWith(h, 'dss-state')[0];
+    assert.equal(chip.textContent, 'Current');
+    assert.notEqual(chip.style.display, 'none', 'shown for the current session');
+    assert.ok(!/live/i.test(chip.textContent + chip.title), 'it never claims live updates');
+    assert.equal(nodesWith(h, 'dss-head-period').length, 0, 'the redundant period pill is gone');
+    const periods = nodesWith(h, 'dss-period');
+    assert.ok(hasClass(periods[0], 'dss-period-first') && hasClass(periods[3], 'dss-period-last'), 'grouped selector');
+    clickNode(nodeByText(h, 'dss-period', '24H'));
+    assert.equal(chip.style.display, 'none', 'hidden for a rolling period');
+    assert.equal(nodesWith(h, 'dss-period-summary')[0].textContent, 'Battles in the last 24 hours', 'a stale count is not reused');
+});
+
+test('refinement: finance headline cards state how many battles each value covers', async () => {
+    const h = await openFinance(finValue(null, { palette: true }));
+    const caption = label => statCard(h, label).children.filter(node => hasClass(node, 'dss-caption')).map(node => node.textContent);
+    ['Gross income', 'Expenses (matched)', 'Net profit or loss'].forEach(label => {
+        assert.equal(caption(label).length, 1, label);
+        assert.ok(/^on \d+ of \d+ battles$|^coverage unavailable$/.test(caption(label)[0]), caption(label)[0]);
+    });
+    assert.equal(statCard(h, 'Gross income').children[0].textContent, 'Gross income', 'label stays first');
 });
 
 async function run() {

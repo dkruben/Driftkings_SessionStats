@@ -37,14 +37,26 @@
             ' battles \u00b7 ' + (ratingValue(footerSummary.wnx) === null ? 'WNX unavailable' : 'WNX');
     }
 
+    // The period summary gives the real battle count of the selected window (once its Overview has loaded) and says
+    // which window it is only where the button text does not ("Current Session" is already the pressed button).
+    function periodSummaryText() {
+        var window_ = period === '6h' ? 'the last 6 hours' : period === '24h' ? 'the last 24 hours' : period === '7d' ? 'the last 7 days' : '';
+        if (footerSummary && footerPeriod === period && finite(footerSummary.battles)) {
+            return formatNumber(footerSummary.battles) + (footerSummary.battles === 1 ? ' battle' : ' battles') + (window_ ? ' in ' + window_ : '');
+        }
+        return window_ ? 'Battles in ' + window_ : '';
+    }
+
     function renderPanel() {
         if (stopped) { return; }
         var wanted = panelOpen ? wantedQuery() : null;
         root.className = panelOpen ? 'dss-widget dss-open' : 'dss-widget';
         root.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
-        headPeriod.textContent = periodLabel(period);
-        periodButtons.forEach(function (item) {
-            item.node.className = 'dss-period' + (item.period === period ? ' dss-pressed' : '');
+        stateChip.style.display = period === 'current' ? 'inline-block' : 'none';
+        periodSummary.textContent = periodSummaryText();
+        periodButtons.forEach(function (item, index) {
+            item.node.className = 'dss-period' + (index === 0 ? ' dss-period-first' : '') +
+                (index === periodButtons.length - 1 ? ' dss-period-last' : '') + (item.period === period ? ' dss-pressed' : '');
         });
         areaButtons.forEach(function (item) {
             var active = item.area === area || (item.area === 'vehicles' && area === 'vehicle');

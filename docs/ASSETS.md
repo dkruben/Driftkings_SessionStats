@@ -26,10 +26,13 @@ confirmed.
 | `icons/navigation/` (8) | overview, vehicles, history, finance, each with `_active` | tabs (muted and active variant) |
 | `icons/statistics/` (15) | battles, victory, defeat, draw, damage, received, ratio, accuracy, penetration, frags, spotting, assistance, survival, xp, rating | metric cards, result legend, history result |
 | `icons/finance/` (9) | credits, ammunition, repairs, consumables, expenses, profit, loss, reserve, coverage | finance cards, expense rows, coverage |
-| `images/branding/` (3) | emblem (64x64), header_banner (768x44), card_accent (64x64) | header brand mark and banner, WN8 card corner, empty states |
+| `images/branding/` (3) | emblem (72x40), header_banner (768x44), card_accent (64x64) | header brand mark and banner, WN8 card corner, empty states |
 
-Icons are 48x48 RGBA with a metallic gradient: orange (identity), silver (muted navigation), green (victory, profit), red
-(defeat, loss, expenses), grey (draw, reserve). The semantic tones match the Python palette fallbacks; live rating and result
+Icons are 48x48 RGBA in a light premium outline style: a thin, consistent stroke in silver or off-white for the primary form
+and one small metallic-orange accent (green for victory and profit, red for defeat, loss and expenses); muted navigation icons are
+grey and the active variant is off-white with an orange accent. Each silhouette is distinct (penetration is a plate pierced by
+a bolt, damage ratio two opposed arrows, draw two interlocked rings) and legible at 16-24 rendered units. The emblem is a 72x40
+sheared DK slash mark in orange with a silver underline; the 768x44 banner carries restrained diagonal metallic streaks. The semantic tones match the Python palette fallbacks; live rating and result
 colours still come from Python and are applied by `hangar.js`.
 
 ## How they are wired

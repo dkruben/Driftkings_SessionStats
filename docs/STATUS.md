@@ -23,7 +23,7 @@
   package was built for release, nothing was installed and the game was not launched.
 
 - Phase 14C (local branch `feature/14c-premium-ui`, not pushed): premium Gameface UI with 35 local PNG assets, a tick-ring
-  win-rate gauge, a distinct WN8 card, expense distribution bar and the four views redesigned. Previewed offline only
+  win-rate gauge (refined: continuous ring, DK emblem, outline icons, segmented tabs), a distinct WN8 card, expense distribution bar and the four views redesigned. Previewed offline only
   (`prototype/ui_preview_screens/14c/`, Chromium). **Awaiting owner visual approval; no runtime candidate exists.** The
   reference images listed in the brief (`prototype/modern_reference/`) were not present, so the design follows the written brief.
 

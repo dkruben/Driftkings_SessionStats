@@ -11,7 +11,7 @@ var RETRY_DELAY_MS = 250, RETRY_LIMIT = 20, REQUEST_TIMEOUT_MS = 4000, SEARCH_DE
 var PAGE = 8, DASH = '—';
 var RETRYABLE = {anchor_missing: true, anchor_not_visible: true, invalid_bounds: true};
 var PERIODS = [['current', 'Current Session'], ['6h', '6H'], ['24h', '24H'], ['7d', '7D']];
-var AREAS = [['overview', 'Overview'], ['vehicles', 'Vehicles'], ['history', 'History'], ['finance', 'Finance']];
+var AREAS = [['overview', 'Overview'], ['vehicles', 'Vehicles'], ['finance', 'Finance'], ['history', 'History']];
 var CLASSES = [['lightTank', 'Light'], ['mediumTank', 'Medium'], ['heavyTank', 'Heavy'],
     ['AT-SPG', 'Tank Destroyer'], ['SPG', 'Artillery']];
 var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -26,5 +26,5 @@ var ICON_NAMES = ['nav-overview', 'nav-overview-active', 'nav-vehicles', 'nav-ve
     'stat-spotting', 'stat-assistance', 'stat-survival', 'stat-xp', 'stat-rating', 'fin-credits', 'fin-ammunition',
     'fin-repairs', 'fin-consumables', 'fin-expenses', 'fin-profit', 'fin-loss', 'fin-reserve', 'fin-coverage',
     'brand-emblem'];
-var RING_TICKS = 40;
+var RING_TICKS = 100;
 var CLASS_CHIPS = {lightTank: 'LT', mediumTank: 'MT', heavyTank: 'HT', 'AT-SPG': 'TD', SPG: 'SPG'};

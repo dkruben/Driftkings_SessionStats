@@ -24,10 +24,11 @@
         var battles = heroCard(row, 'dss-hero-battles', 'Battles', formatNumber(s.battles), '', null, 'stat-battles');
         if (s.battles > 0) { resultBar(battles, s); resultLegend(battles, s); }
         var rate = heroCard(row, 'dss-hero-rate', 'Win rate', formatPercent(s.win_rate), '', classes.win_rate, 'stat-victory');
-        ring(rate, s.win_rate, classes.win_rate ? classes.win_rate.color : null, 'Win rate');
+        ring(rate, s.win_rate, palette && palette.results ? palette.results.victory : null, 'Win rate');
         var rank = heroCard(row, 'dss-hero-wn8', 'WN8*', formatNumber(wn8Value),
             wn8Value === null && s.battles > 0 ? 'WN8 unavailable' : '', classes.wn8, 'stat-rating');
         add(rank, 'span', 'dss-accent');
+        if (wn8Value !== null && classes.wn8 && classes.wn8.color) { rank.style.borderTopColor = classes.wn8.color; }   // classification colour from Python
         if (wn8Value !== null && classes.wn8 && classes.wn8.label) {
             paint(add(rank, 'span', 'dss-chip', classes.wn8.label), classes.wn8);
         }

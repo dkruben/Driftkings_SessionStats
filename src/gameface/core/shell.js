@@ -47,17 +47,23 @@ function mount(window, source) {
     panel.style.display = 'none';
     var head = add(panel, 'header', 'dss-head dss-banner');
     var headText = add(head, 'div', 'dss-head-text');
-    icon(headText, 'brand-emblem', 'dss-mark');   // the Driftkings emblem, a local PNG
+    icon(headText, 'brand-emblem', 'dss-mark');   // the Driftkings DK slash mark, a local PNG
+    var brand = add(headText, 'div', 'dss-brandmark');
+    add(brand, 'b', 'dss-brand', 'DRIFTKINGS');
+    add(brand, 'small', 'dss-brand-mods', 'MODS');
     var titles = add(headText, 'div', 'dss-titles');
-    add(titles, 'small', 'dss-brand', 'DRIFTKINGS');
     add(titles, 'b', 'dss-h1', 'SessionStats');
-    var headPeriod = add(headText, 'small', 'dss-head-period', 'Current Session');
-    var closeButton = button(head, 'dss-close', '×', onClose);
+    var headRight = add(head, 'div', 'dss-head-right');
+    // The chip states the scope, not a live feed: it shows only for the current session (data since the last reset).
+    var stateChip = add(headRight, 'small', 'dss-state', 'Current');
+    stateChip.title = 'Statistics since the last session reset. The panel loads them when opened; it does not stream.';
+    var closeButton = button(headRight, 'dss-close', '×', onClose);
     closeButton.setAttribute('aria-label', 'Close SessionStats');
     var periodBar = add(panel, 'nav', 'dss-periods');
     var periodButtons = PERIODS.map(function (item) {
         return {period: item[0], node: button(periodBar, 'dss-period', item[1], function () { choosePeriod(item[0]); })};
     });
+    var periodSummary = add(periodBar, 'span', 'dss-period-summary');
     var resetButton = button(periodBar, 'dss-reset', 'Reset current session', askReset);
     var confirm = add(panel, 'div', 'dss-confirm');
     confirm.style.display = 'none';
@@ -68,7 +74,7 @@ function mount(window, source) {
     // Each tab carries a navigation icon (a local PNG; the active tab swaps to the orange variant). The button text stays the label.
     var areaButtons = AREAS.map(function (item) {
         var node = button(areaBar, 'dss-area', item[1], function () { chooseArea(item[0]); });
-        var glyph = icon(node, 'nav-' + item[0], 'dss-glyph dss-glyph-' + item[0]);
+        var glyph = icon(node, 'nav-' + item[0], 'dss-glyph dss-glyph-' + item[0]);   // CSS order puts it left of the label
         return {area: item[0], node: node, glyph: glyph};
     });
     var toolbar = add(panel, 'div', 'dss-toolbar');

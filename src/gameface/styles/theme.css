@@ -1,11 +1,14 @@
 /* Phase 14C premium theme. Loaded last: it refines the Phase 14A rules above and adds the new components.
- * Identity: dark translucent graphite, metallic orange accents, subtle diagonal details, quiet motion (none).
+ * Identity: dark translucent graphite, restrained metallic orange accents, thin diagonal details, quiet motion (none).
  * Images come from styles/icons.css (local coui:// PNG files); nothing here makes a remote request. rem only.
+ * Typography: sentence case and light weight; the 14A uppercase labels are switched off here.
  * Colours that carry meaning (ratings, results, net) are applied by hangar.js from the Python palette; the values here
  * are fallbacks and neutral decoration. */
 .dss-panel {
-    border-top: 3rem solid #c9741a;
+    border-top: 2rem solid #c9741a;
+    border-color: rgba(228, 163, 83, .22);
     background: linear-gradient(180deg, rgba(30, 31, 33, .96), rgba(14, 15, 16, .97));
+    box-shadow: 0 6rem 22rem rgba(0, 0, 0, .55), inset 0 0 0 1rem rgba(255, 255, 255, .03);
 }
 
 /* ---- Icons --------------------------------------------------------------------------------------------------- */
@@ -23,98 +26,154 @@
     position: absolute;
     right: 0;
     top: 0;
-    width: 44rem;
-    height: 44rem;
+    width: 40rem;
+    height: 40rem;
     background-repeat: no-repeat;
     background-size: 100% 100%;
     pointer-events: none;
 }
 
-/* ---- Branded header ------------------------------------------------------------------------------------------ */
-.dss-head { height: 44rem; padding: 0 12rem 0 12rem; border-bottom: 1px solid rgba(217, 130, 25, .30); }
-.dss-mark { position: relative; width: 30rem; height: 30rem; margin-right: 10rem; }
-.dss-titles { display: flex; flex-direction: column; flex: 0 0 auto; margin-right: 12rem; }
-.dss-brand { display: block; font-size: 10rem; line-height: 12rem; font-weight: 700; letter-spacing: 3rem; color: #e4a353; }
-.dss-titles .dss-h1 { display: block; margin-right: 0; font-size: 19rem; line-height: 22rem; letter-spacing: .4rem; color: #f4efe0; }
-.dss-head-period { padding: 2rem 10rem; border-color: rgba(228, 163, 83, .55); background: rgba(217, 130, 25, .14); letter-spacing: .3rem; }
+/* ---- Branded header: DK mark | DRIFTKINGS MODS | Session Stats ... Current  x ------------------------------------- */
+.dss-head { height: 38rem; padding: 0 10rem 0 12rem; border-bottom: 1px solid rgba(217, 130, 25, .30); }
+.dss-mark { position: relative; width: 40rem; height: 22rem; margin-right: 10rem; }
+.dss-brandmark { display: flex; flex-direction: column; flex: 0 0 auto; padding-right: 12rem; margin-right: 12rem; border-right: 1px solid rgba(228, 163, 83, .35); }
+.dss-brand { display: block; font-size: 11rem; line-height: 12rem; font-weight: 700; letter-spacing: 1.5rem; color: #eae6d8; }
+.dss-brand-mods { display: block; font-size: 10rem; line-height: 11rem; font-weight: 700; letter-spacing: 4rem; color: #e39a2e; }
+.dss-titles { display: flex; flex-direction: column; flex: 0 0 auto; }
+.dss-titles .dss-h1 { display: block; margin-right: 0; font-size: 18rem; line-height: 22rem; font-weight: 400; letter-spacing: .2rem; color: #f4efe0; }
+.dss-head-right { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; }
+/* States the scope of the data (the session since the last reset), not a live feed. */
+.dss-state {
+    display: inline-block;
+    margin-right: 8rem;
+    padding: 1rem 9rem;
+    border: 1px solid rgba(228, 163, 83, .55);
+    border-radius: 9rem;
+    background: rgba(217, 130, 25, .12);
+    font-size: 11rem;
+    line-height: 14rem;
+    color: #e4a353;
+}
 
-/* ---- Navigation ---------------------------------------------------------------------------------------------- */
-.dss-areas { height: 32rem; padding: 4rem 12rem 0; background: rgba(0, 0, 0, .16); }
-.dss-area { height: 28rem; padding: 0 14rem 0 31rem; font-size: 14rem; line-height: 24rem; }
-.dss-glyph { left: 10rem; top: 5rem; }
+/* ---- Navigation: grouped period selector, then a full-width segmented tab bar --------------------------------- */
+.dss-periods { height: 30rem; padding: 4rem 12rem; }
+.dss-period { margin: 0; padding: 0 11rem; height: 22rem; font-size: 12rem; border-radius: 0; border-left-width: 0; }
+.dss-period-first { border-left: 1px solid rgba(255, 255, 255, .13); border-radius: 3rem 0 0 3rem; }
+.dss-period-last { border-radius: 0 3rem 3rem 0; }
+.dss-period-summary { flex: 1 1 auto; min-width: 0; margin: 0 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12rem; line-height: 16rem; color: #b4b2a7; }
+.dss-periods .dss-reset { margin: 0; font-size: 11rem; }
+.dss-areas { height: 34rem; padding: 0; background: rgba(0, 0, 0, .20); }
+.dss-area {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 34rem;
+    margin: 0;
+    padding: 0 6rem;
+    border-radius: 0;
+    border-right: 1px solid rgba(255, 255, 255, .06);
+    font-size: 14rem;
+    line-height: 32rem;
+    text-align: center;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+.dss-area:last-child { border-right: 0; }
+.dss-glyph { position: static; order: -1; width: 22rem; height: 22rem; margin-right: 8rem; }
+.dss-area.dss-pressed { background: linear-gradient(180deg, rgba(217, 130, 25, .06), rgba(217, 130, 25, .20)); }
 
-/* ---- Statistic cards ----------------------------------------------------------------------------------------- */
+/* ---- Statistic cards: denser, sentence case ------------------------------------------------------------------- */
+.dss-content { padding: 5rem 12rem 6rem; }
+.dss-stats { margin: 3rem 0; }
 .dss-stat {
     position: relative;
+    margin-left: 5rem;
+    padding: 4rem 8rem 5rem;
     border-radius: 4rem;
     border-color: rgba(255, 255, 255, .08);
     background: linear-gradient(180deg, rgba(255, 255, 255, .060), rgba(255, 255, 255, .025));
 }
-.dss-label { position: relative; padding-left: 22rem; font-size: 10rem; line-height: 16rem; letter-spacing: .1rem; }
+.dss-label { position: relative; padding-left: 22rem; font-size: 11rem; line-height: 16rem; letter-spacing: 0; text-transform: none; }
 .dss-label .dss-ico { position: absolute; left: 0; top: 0; width: 16rem; height: 16rem; }
-.dss-value { margin-top: 3rem; color: #f4efe0; }
+.dss-value { margin-top: 0; font-size: 16rem; line-height: 19rem; font-weight: 400; color: #f4efe0; }
+.dss-meter { margin-top: 4rem; }
 .dss-section-title {
-    margin: 14rem 0 3rem;
-    padding-left: 9rem;
-    border-left: 3rem solid #d98219;
-    color: #dcd7c6;
-    letter-spacing: 1rem;
+    margin: 5rem 0 1rem;
+    padding-left: 8rem;
+    border-left: 2rem solid #d98219;
+    font-size: 11rem;
+    line-height: 13rem;
+    letter-spacing: .3rem;
+    text-transform: none;
+    color: #b4b2a7;
 }
+.dss-compare { margin: 3rem 0 0; }
+.dss-caption { display: block; margin-top: 1rem; overflow: hidden; text-overflow: ellipsis; font-size: 10rem; line-height: 12rem; color: #8f8f86; }
 
 /* ---- Hero (headline) cards ----------------------------------------------------------------------------------- */
-.dss-headline { margin: 0 0 10rem; }
+.dss-headline { margin: 0 0 3rem; }
 .dss-hero {
-    min-height: 124rem;
-    padding: 9rem 12rem 9rem;
+    min-height: 92rem;
+    padding: 6rem 10rem 6rem;
     border-top: 2rem solid #c9741a;
-    background: linear-gradient(180deg, rgba(217, 130, 25, .12), rgba(255, 255, 255, .025) 70%);
+    background: linear-gradient(180deg, rgba(217, 130, 25, .10), rgba(255, 255, 255, .025) 70%);
 }
-.dss-hero .dss-value { font-size: 26rem; line-height: 30rem; margin-top: 6rem; }
+.dss-hero .dss-value { font-size: 24rem; line-height: 26rem; margin-top: 2rem; }
 .dss-hero-battles { flex: 23 1 0; }
 .dss-hero-rate { flex: 20 1 0; }
-.dss-hero-wn8 { flex: 26 1 0; border-color: rgba(228, 163, 83, .55); background: linear-gradient(135deg, rgba(217, 130, 25, .26), rgba(255, 255, 255, .025) 62%); }
-.dss-hero-wn8 .dss-value { font-size: 42rem; line-height: 46rem; margin-top: 10rem; font-weight: 700; }
-.dss-hero-wnx { flex: 16 1 0; border-top-color: rgba(255, 255, 255, .18); border-style: dashed; background: rgba(255, 255, 255, .02); }
-.dss-hero-wnx .dss-value { font-size: 22rem; }
+.dss-hero-wn8 {
+    flex: 26 1 0;
+    border-color: rgba(228, 163, 83, .45);
+    border-top-width: 3rem;
+    background: linear-gradient(135deg, rgba(217, 130, 25, .22), rgba(255, 255, 255, .02) 64%);
+    box-shadow: inset 0 0 0 1rem rgba(255, 255, 255, .04);
+}
+.dss-hero-wn8 .dss-value { font-size: 36rem; line-height: 40rem; margin-top: 3rem; font-weight: 700; }
+.dss-hero-wnx { flex: 16 1 0; border-top-color: rgba(255, 255, 255, .16); border-style: dashed; background: rgba(255, 255, 255, .02); }
+.dss-hero-wnx .dss-value { font-size: 20rem; }
 .dss-chip {
     display: inline-block;
-    margin-top: 6rem;
-    padding: 2rem 11rem;
+    margin-top: 2rem;
+    padding: 1rem 10rem;
     border: 1px solid currentColor;
     border-radius: 10rem;
     font-size: 12rem;
     line-height: 14rem;
-    letter-spacing: .4rem;
+    letter-spacing: .2rem;
 }
-.dss-hero-note { display: block; margin-top: 7rem; overflow: hidden; text-overflow: ellipsis; font-size: 11rem; line-height: 14rem; color: #A5A59B; }
+.dss-hero-note { display: block; margin-top: 3rem; overflow: hidden; text-overflow: ellipsis; font-size: 11rem; line-height: 14rem; color: #A5A59B; }
 
-/* Win-rate ring: forty ticks around a 88rem circle; the value sits in the centre. */
-.dss-hero-rate .dss-value { position: absolute; left: 0; right: 0; top: 52rem; margin-top: 0; text-align: center; font-size: 22rem; line-height: 26rem; }
-.dss-ring { position: absolute; left: 50%; top: 24rem; width: 88rem; height: 88rem; margin-left: -44rem; }
+/* Win-rate ring: one hundred hairline ticks packed into a continuous 6rem band around a 76rem circle (a neutral track
+ * with the winning share lit from twelve o'clock). The exact percentage is the value printed in the centre, so the ring
+ * stays readable even if rotated boxes were not drawn. */
+.dss-hero-rate .dss-value { position: absolute; left: 0; right: 0; top: 41rem; margin-top: 0; text-align: center; font-size: 17rem; line-height: 22rem; }
+.dss-ring { position: absolute; left: 50%; top: 18rem; width: 70rem; height: 70rem; margin-left: -35rem; }
 .dss-tick {
     position: absolute;
-    left: 42.5rem;
+    left: 33.6rem;
     top: 0;
     display: block;
-    width: 3rem;
-    height: 9rem;
-    border-radius: 1rem;
-    background: rgba(255, 255, 255, .13);
-    transform-origin: 1.5rem 44rem;
+    width: 2.8rem;
+    height: 6rem;
+    background: #34373a;
+    transform-origin: 1.4rem 35rem;
 }
-.dss-tick-on { background: linear-gradient(180deg, #f0a53c, #b8691a); }
-.dss-ring-off .dss-tick { background: rgba(255, 255, 255, .08); }
+.dss-tick-on { background: #779a51; }
+.dss-ring-off .dss-tick { background: #2a2c2e; }
 
 /* Battle results inside the Battles card: a bar and one line per result. */
-.dss-hero-battles .dss-bar-track { height: 7rem; margin: 8rem 0 8rem; border-radius: 4rem; }
-.dss-hero-battles .dss-bar-track span { height: 7rem; }
+.dss-hero-battles .dss-bar-track { height: 6rem; margin: 3rem 0 3rem; border-radius: 3rem; }
+.dss-hero-battles .dss-bar-track span { height: 6rem; }
 .dss-legend { flex-direction: column; align-items: stretch; margin: 0; font-size: 12rem; }
-.dss-legend .dss-legend-item { position: relative; display: block; margin: 0 0 3rem; padding-left: 21rem; font-size: 12rem; line-height: 16rem; }
+.dss-legend .dss-legend-item { position: relative; display: block; margin: 0 0 1rem; padding-left: 20rem; font-size: 12rem; line-height: 15rem; }
 .dss-legend-ico { position: absolute; left: 0; top: 0; width: 15rem; height: 15rem; }
 
 /* ---- Lists --------------------------------------------------------------------------------------------------- */
 .dss-row-head { height: 24rem; border-bottom: 1px solid rgba(217, 130, 25, .45); }
-.dss-row-head .dss-cell { font-size: 10rem; letter-spacing: .2rem; }
+.dss-row-head .dss-cell { font-size: 11rem; letter-spacing: 0; text-transform: none; }
+.dss-sort { text-transform: none; letter-spacing: 0; }
 .dss-row-body { height: 30rem; }
 .dss-row-body .dss-cell { line-height: 24rem; }
 .dss-res-victory { background: rgba(119, 154, 81, .07); }
@@ -131,7 +190,7 @@
     border-radius: 3rem;
     font-size: 10rem;
     line-height: 14rem;
-    letter-spacing: .3rem;
+    letter-spacing: 0;
     color: #c9c4b4;
     vertical-align: middle;
 }
@@ -139,28 +198,30 @@
 .dss-recon-native_only, .dss-recon-derived_only, .dss-recon-unavailable { color: #A5A59B; }
 
 /* ---- Finance ------------------------------------------------------------------------------------------------- */
-.dss-fin-hero { min-height: 88rem; flex: 11 1 0; }
-.dss-fin-hero .dss-value { font-size: 22rem; line-height: 28rem; }
+.dss-fin-hero { min-height: 74rem; flex: 11 1 0; }
+.dss-fin-hero .dss-value { font-size: 20rem; line-height: 24rem; }
 .dss-fin-main { flex: 14 1 0; }
-.dss-fin-main .dss-value { font-size: 30rem; line-height: 36rem; font-weight: 700; }
+.dss-fin-main .dss-value { font-size: 26rem; line-height: 30rem; font-weight: 700; }
 .dss-hero.dss-stat-net-up { border-top-color: #779a51; background: linear-gradient(180deg, rgba(119, 154, 81, .16), rgba(255, 255, 255, .025) 70%); }
 .dss-hero.dss-stat-net-down { border-top-color: #a65348; background: linear-gradient(180deg, rgba(166, 83, 72, .18), rgba(255, 255, 255, .025) 70%); }
+.dss-stat-reserve { border-style: dashed; background: rgba(255, 255, 255, .02); }
 .dss-stat-reserve .dss-label { color: #b4b2a7; }
 .dss-expense-label { position: relative; padding-left: 26rem; }
 .dss-expense-label .dss-ico { position: absolute; left: 0; top: 2rem; width: 18rem; height: 18rem; }
 .dss-coverage-text { position: relative; padding-left: 24rem; }
 .dss-coverage-text .dss-ico { position: absolute; left: 0; top: 0; width: 17rem; height: 17rem; }
-.dss-share { display: flex; flex-direction: row; height: 11rem; margin: 8rem 0 5rem; border-radius: 5rem; overflow: hidden; background: rgba(255, 255, 255, .08); }
-.dss-share-seg { display: block; height: 11rem; }
+.dss-note { margin: 2rem 0; font-size: 11rem; line-height: 14rem; color: #8f8f86; }
+.dss-share { display: flex; flex-direction: row; height: 9rem; margin: 6rem 0 4rem; border-radius: 5rem; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.dss-share-seg { display: block; height: 9rem; }
 .dss-share-seg.dss-share-ammo { background: linear-gradient(180deg, #f0a53c, #b8691a); }
 .dss-share-seg.dss-share-repair { background: linear-gradient(180deg, #9aa5b0, #6c7783); }
 .dss-share-seg.dss-share-cons { background: linear-gradient(180deg, #c9c4b4, #8a8677); }
-.dss-share-key { margin: 0 0 6rem; font-size: 12rem; line-height: 16rem; color: #c9c4b4; }
+.dss-share-key { margin: 0 0 4rem; font-size: 12rem; line-height: 16rem; color: #c9c4b4; }
 .dss-share-item { margin-right: 16rem; padding-left: 8rem; border-left: 8rem solid transparent; white-space: nowrap; }
 .dss-share-item.dss-share-ammo { border-left-color: #e39a2e; }
 .dss-share-item.dss-share-repair { border-left-color: #8793a0; }
 .dss-share-item.dss-share-cons { border-left-color: #b0ab9a; }
 
 /* ---- Empty state --------------------------------------------------------------------------------------------- */
-.dss-empty { position: relative; padding: 54rem 10rem 16rem; border-radius: 4rem; }
-.dss-empty-mark { position: absolute; left: 50%; top: 12rem; width: 34rem; height: 34rem; margin-left: -17rem; opacity: .5; }
+.dss-empty { position: relative; padding: 46rem 10rem 12rem; border-radius: 4rem; }
+.dss-empty-mark { position: absolute; left: 50%; top: 10rem; width: 40rem; height: 22rem; margin-left: -20rem; opacity: .6; }

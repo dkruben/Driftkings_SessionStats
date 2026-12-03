@@ -70,7 +70,7 @@ are not valid JavaScript on their own, there are no shared globals and no extra 
 the package build use the same assembly: the Node harness runs `build_wotmod.py assemble` and the preview imports the
 assembler. Phase 14C adds `styles/theme.css` (the premium layer, loaded last so it refines the 14A rules) and the graphical
 assets: the package gains 35 PNG entries (`GUI_IMAGES`), checked by `gui_image_problems()` and by `verify`. Charts are plain
-boxes (no canvas or SVG): `ring()` draws forty rotated ticks for the win rate and `shareBar()` splits the verified expenses;
+boxes (no canvas or SVG): `ring()` draws one hundred rotated hairline ticks (a continuous ring) for the win rate and `shareBar()` splits the verified expenses;
 both draw only from real finite values. `transform: rotate()` on the ticks is the one CSS feature not yet confirmed in the game.
 
 ## Runtime archive

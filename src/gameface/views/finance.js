@@ -47,15 +47,21 @@
         return (rounded < 0 ? '-' : '') + formatNumber(Math.abs(rounded));
     }
     function ofText(count, total) { return finite(count) ? formatNumber(count) + ' of ' + formatNumber(total) : DASH; }
+    // "on 12 of 14 battles", or an explicit "coverage unavailable" when the count is unknown (never a guessed zero).
+    function captionText(count, total) { return finite(count) ? 'on ' + formatNumber(count) + ' of ' + formatNumber(total) + ' battles' : 'coverage unavailable'; }
     function financeHeadline(parent, s) {
         var matched = s.matched || {}, gross = s.gross || {}, net = s.net || {}, reserve = s.reserve || {};
         var row = add(parent, 'div', 'dss-row dss-stats dss-headline');
         var netIcon = !finite(net.value) || net.value === 0 ? 'fin-credits' : net.value > 0 ? 'fin-profit' : 'fin-loss';
         var values = [
-            ['Gross income', creditText(gross.value), 'Gross on ' + ofText(gross.eligible_battles, s.battles) + ' battles', 'income', gross.value, 'fin-credits'],
-            ['Expenses (matched)', creditText(matched.total_expenses), 'Matched battles: ' + ofText(matched.battles, s.battles), 'cost', matched.total_expenses, 'fin-expenses'],
-            ['Net profit or loss', creditText(net.value), 'Net on ' + ofText(net.eligible_battles, s.battles) + ' battles', 'signed', net.value, netIcon],
-            ['Average net', creditText(s.average_net), 'Average over battles with a net value', 'signed', s.average_net, 'fin-credits']
+            ['Gross income', creditText(gross.value), 'Gross on ' + ofText(gross.eligible_battles, s.battles) + ' battles', 'income', gross.value, 'fin-credits',
+                captionText(gross.eligible_battles, s.battles)],
+            ['Expenses (matched)', creditText(matched.total_expenses), 'Matched battles: ' + ofText(matched.battles, s.battles), 'cost', matched.total_expenses, 'fin-expenses',
+                captionText(matched.battles, s.battles)],
+            ['Net profit or loss', creditText(net.value), 'Net on ' + ofText(net.eligible_battles, s.battles) + ' battles', 'signed', net.value, netIcon,
+                captionText(net.eligible_battles, s.battles)],
+            ['Average net', creditText(s.average_net), 'Average over battles with a net value', 'signed', s.average_net, 'fin-credits',
+                finite(net.eligible_battles) ? 'per battle, ' + formatNumber(net.eligible_battles) + ' with a net' : 'coverage unavailable']
         ];
         values.forEach(function (item) {
             // The net card carries a green or red top accent only when its value is a real non-zero credit amount.
@@ -66,6 +72,7 @@
             var node = add(stat, 'span', 'dss-value', item[1]);
             financeTone(node, item[4], item[3]);
             stat.title = item[2];
+            add(stat, 'span', 'dss-caption', item[6]);   // the battles each headline value actually covers
         });
         return row;
     }

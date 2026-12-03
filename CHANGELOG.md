@@ -5,6 +5,13 @@ Established history only. Packages are named `0.1.0-alpha.N[-suffix]`; older can
 
 ## Unreleased
 
+- Premium visual refinement (Phase 14C, second pass): DK slash emblem and DRIFTKINGS MODS wordmark, lighter outline icon family
+  (35 PNG files regenerated, same names), full-width segmented tabs in the order Overview, Vehicles, Finance, History, grouped period
+  selector with a real battle-count summary, a "Current" scope chip (no live claim), sentence-case denser cards, a continuous 100-tick
+  green win-rate ring, a more prominent WN8 card whose accent follows the Python classification colour, per-metric coverage captions
+  on the Finance headline cards. Overview trend and recent-battles panel deferred (needs a second History request or a Python change).
+  Presentation-only harness adjustments: tab order, ring tick count and colour; two tests added. Output pins updated again.
+
 - Premium UI (Phase 14C): branded header and emblem, dark graphite surfaces with metallic orange accents, hero cards (battle
   results, win-rate tick ring, WN8 card, WNX disabled), icons on every metric, expense distribution bar, class chips and result
   icons in lists, empty-state emblem. 35 original PNG assets (`src/gameface/assets`, `docs/ASSETS.md`, generator
