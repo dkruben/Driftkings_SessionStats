@@ -1371,7 +1371,8 @@ test('modern chrome: brand mark in the header and a glyph in every area tab with
     const h = await openHarness();
     clickNode(h.part('dss-widget'));
     assert.equal(nodesWith(h, 'dss-mark').length, 1, 'one brand mark');
-    assert.equal(nodesWith(h, 'dss-mark-bar').length, 3, 'three bars');
+    assert.ok(hasClass(nodesWith(h, 'dss-mark')[0], 'dss-ico-brand-emblem'), 'the mark is the emblem image (Phase 14C)');
+    assert.equal(nodesWith(h, 'dss-mark-bar').length, 0, 'no CSS-drawn bars any more (Phase 14C)');
     const areas = nodesWith(h, 'dss-area');
     assert.deepEqual(areas.map(node => node.textContent), ['Overview', 'Vehicles', 'History', 'Finance']);
     areas.forEach(node => assert.equal(node.children.filter(child => hasClass(child, 'dss-glyph')).length, 1, node.textContent + ' glyph'));
@@ -1384,7 +1385,8 @@ test('modern overview: meters and the damage comparison are drawn only from fini
     const fills = nodesWith(h, 'dss-meter-fill').map(node => node.style.width);
     assert.ok(fills.length >= 1, 'at least the win-rate meter');
     fills.forEach(width => { const n = parseFloat(width); assert.ok(n >= 0 && n <= 100, 'meter width ' + width); });
-    assert.ok(fills.indexOf('25.0%') >= 0, 'win rate 25 draws a 25.0% meter');
+    assert.ok(nodesWith(h, 'dss-ring').some(node => node.getAttribute('aria-valuenow') === '25.0'),
+        'win rate 25 is drawn by the ring (Phase 14C), no longer by a meter');
     assert.equal(nodesWith(h, 'dss-compare').length, 1, 'damage comparison present with both totals');
     assert.ok(nodesWith(h, 'dss-section-title').length >= 2, 'overview is grouped into titled sections');
 });
@@ -1456,6 +1458,244 @@ test('modern layout: the paging band is hidden where there is no paging, and the
         assert.ok(ruleBody(css, selector).length > 0, selector + ' has a rule'));
     ['.dss-meter', '.dss-pill', '.dss-section-title'].forEach(selector =>
         assert.ok(ruleBody(css, selector).indexOf('px') < 0, selector + ' sizes in rem only'));
+});
+
+// ---- Phase 14C: premium presentation. Structure, classes and assets only; Python values are unchanged.
+function allIconClasses(h) {
+    const found = new Set();
+    (function walk(node) {
+        node.children.forEach(child => {
+            (child.className || '').split(' ').forEach(name => { if (/^dss-ico-/.test(name)) { found.add(name.slice(8)); } });
+            walk(child);
+        });
+    })(h.doc.body);
+    return found;
+}
+function iconNamesInScript() {
+    const match = /var ICON_NAMES = \[([^\]]*)\]/.exec(SCRIPT);
+    return match[1].split(',').map(item => item.trim().replace(/^'|'$/g, ''));
+}
+function ticks(ring) { return ring.children.filter(node => hasClass(node, 'dss-tick-on')).length; }
+
+test('premium icons: the table, the stylesheet rules and the rendered icons agree, and every url is a local coui path', async () => {
+    const names = iconNamesInScript();
+    assert.equal(new Set(names).size, names.length, 'no duplicate icon names');
+    names.forEach(name => assert.ok(GAMEFACE.css.indexOf('.dss-ico-' + name + ' {') >= 0, 'rule for ' + name));
+    const urls = GAMEFACE.css.match(/url\('[^']*'\)/g) || [];
+    assert.ok(urls.length >= names.length);
+    urls.forEach(url => assert.ok(/^url\('coui:\/\/gui\/gameface\//.test(url), 'local path only: ' + url));
+    assert.ok(!/https?:|@import|\/\/cdn/i.test(GAMEFACE.css), 'no remote reference in the stylesheet');
+    assert.ok(!/https?:\/\//.test(SCRIPT.replace(/\/\*[\s\S]*?\*\//g, '')), 'no remote request in the renderer');
+    const h = await openFinance(finValue(null, { palette: true }));
+    const rendered = allIconClasses(h);
+    rendered.forEach(name => assert.ok(names.indexOf(name) >= 0, 'rendered icon is in the table: ' + name));
+    ['nav-overview', 'nav-vehicles', 'nav-history', 'nav-finance-active', 'brand-emblem', 'fin-credits', 'fin-expenses',
+        'fin-loss', 'fin-profit', 'fin-reserve', 'fin-coverage', 'fin-ammunition', 'fin-repairs', 'fin-consumables', 'stat-draw']
+        .forEach(name => assert.ok(rendered.has(name), 'the finance view renders ' + name));
+});
+
+test('premium navigation: the active tab uses the orange icon variant and the others the muted one', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const glyphs = () => nodesWith(h, 'dss-glyph').map(node => (node.className.match(/dss-ico-(nav-[a-z]+(-active)?)/) || [])[1]);
+    assert.deepEqual(glyphs(), ['nav-overview-active', 'nav-vehicles', 'nav-history', 'nav-finance']);
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    assert.deepEqual(glyphs(), ['nav-overview', 'nav-vehicles', 'nav-history-active', 'nav-finance']);
+});
+
+test('premium ring: lit ticks follow the win rate, an unavailable rate lights none and says so', async () => {
+    const cases = [[25, 10], [0, 0], [100, 40], [62.5, 25], [null, 0]];
+    for (const item of cases) {
+        const h = await openHarness();
+        clickNode(h.part('dss-widget'));
+        h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: item[0] })));
+        const ring = nodesWith(h, 'dss-ring')[0];
+        assert.equal(ring.children.length, 40, 'forty ticks');
+        assert.equal(ticks(ring), item[1], 'win rate ' + item[0]);
+        assert.equal(hasClass(ring, 'dss-ring-off'), item[0] === null);
+        assert.equal(ring.getAttribute('aria-valuenow'), item[0] === null ? null : item[0].toFixed(1));
+        ring.children.forEach(tick => assert.ok(/^rotate\(\d+(\.\d)?deg\)$/.test(tick.style.transform), tick.style.transform));
+    }
+});
+
+test('premium ring: lit ticks take the Python classification colour', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    const lit = nodesWith(h, 'dss-tick-on');
+    assert.equal(lit.length, 10);
+    lit.forEach(tick => assert.equal(tick.style.background, '#930D0D'));
+});
+
+test('premium overview: WN8 gets its own card with the class label and coverage, and WNX stays disabled', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    const wn8 = statCard(h, 'WN8*');
+    assert.ok(hasClass(wn8, 'dss-hero-wn8'));
+    const chip = wn8.children.filter(node => hasClass(node, 'dss-chip'))[0];
+    assert.equal(chip.textContent, 'Great');
+    assert.equal(chip.style.color, '#3972C6');
+    assert.ok(textOf(wn8).indexOf('Based on 8 of 8 battles') >= 0);
+    const wnx = statCard(h, 'WNX');
+    assert.equal(wnx.children[1].textContent, '\u2014');
+    assert.ok(textOf(wnx).indexOf('Not available') >= 0, 'WNX is shown as not available');
+    assert.equal(wnx.children.filter(node => hasClass(node, 'dss-chip')).length, 0, 'no class chip without a value');
+});
+
+test('premium overview: results are one bar and three legend lines inside the Battles card', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const card = statCard(h, 'Battles');
+    assert.ok(hasClass(card, 'dss-hero-battles'));
+    assert.equal(card.children.filter(node => hasClass(node, 'dss-bar-track')).length, 1);
+    const legend = card.children.filter(node => hasClass(node, 'dss-legend'))[0];
+    assert.deepEqual(legend.children.map(node => node.textContent), ['1 Victories', '0 Draws', '3 Defeats']);
+    legend.children.forEach(item => assert.equal(item.children.filter(node => hasClass(node, 'dss-legend-ico')).length, 1));
+});
+
+test('premium overview: missing metrics stay dashes, draw no chart, no chip and no result bar', async () => {
+    const blank = { battles: 0, victories: 0, draws: 0, defeats: 0, win_rate: null, damage_dealt: null, damage_received: null,
+        average_damage_dealt: null, damage_ratio: null, assistance_total: null, combined_damage: null, kills: null,
+        average_kills: null, spotted: null, average_spotted: null, survival_rate: null, kill_death_ratio: null, hit_rate: null,
+        penetration_rate: null, base_xp: null, average_base_xp: null, wn8: { value: null }, wnx: { value: null } };
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(blank));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('NaN') < 0 && text.indexOf('undefined') < 0 && text.indexOf('null') < 0);
+    assert.equal(ticks(nodesWith(h, 'dss-ring')[0]), 0);
+    assert.equal(nodesWith(h, 'dss-chip').length, 0);
+    assert.equal(nodesWith(h, 'dss-bar-track').length, 0, 'no result bar without battles');
+    assert.equal(nodesWith(h, 'dss-meter-fill').length, 0);
+    assert.equal(nodesWith(h, 'dss-compare').length, 0);
+    const empty = nodesWith(h, 'dss-empty')[0];
+    assert.ok(empty.children.some(node => hasClass(node, 'dss-ico-brand-emblem')), 'the empty state carries the emblem');
+    assert.equal(statCard(h, 'Win rate').children[1].textContent, '\u2014');
+});
+
+test('premium overview: every statistic card carries an icon inside its label and the label text is unchanged', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const cards = nodesWith(h, 'dss-stat');
+    assert.equal(cards.length, 4 + 16);
+    cards.forEach(card => {
+        const label = card.children[0];
+        assert.ok(hasClass(label, 'dss-label'));
+        assert.equal(label.children.filter(node => hasClass(node, 'dss-ico')).length, 1, label.textContent + ' icon');
+    });
+});
+
+test('premium lists: history rows show a result icon only for known results and keep ten cells', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    const item = result => ({ arena_id: result, vehicle_id: '1', battle_started_at: 1796007148, map_name: 'Ruinberg',
+        result, damage_dealt: 1, assistance_total: 0, kills: 0, base_xp: 1, wn8: { value: null }, wnx: { value: null },
+        vehicle: { name: 'BT-5' } });
+    h.respond(last(h), pageValue([item('victory'), item('defeat'), item('draw'), item('unexpected')], 4, 0, null));
+    const rows = nodesWith(h, 'dss-row-body');
+    rows.forEach(row => assert.equal(row.children.length, 10, 'ten cells per history row'));
+    assert.deepEqual(rows.map(row => row.children[3].children.map(node => node.className.replace(/^dss-ico /, '')).join('|')),
+        ['dss-ico-stat-victory dss-res-ico', 'dss-ico-stat-defeat dss-res-ico', 'dss-ico-stat-draw dss-res-ico', '']);
+    assert.deepEqual(rows.map(row => row.children[3].textContent), ['Victory', 'Defeat', 'Draw', 'unexpected']);
+});
+
+test('premium lists: vehicle rows carry a class chip with the full class name on hover', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    const withClass = (id, cls) => { const v = vehicleItem(id, 'V' + id, 1); v.vehicle.class = cls; return v; };
+    h.respond(last(h), pageValue([withClass('1', 'heavyTank'), withClass('2', 'AT-SPG'), withClass('3', null)], 3, 0, null));
+    const rows = nodesWith(h, 'dss-row-body');
+    const chips = rows.map(row => row.children[0].children.filter(node => hasClass(node, 'dss-class'))[0]);
+    assert.equal(chips[0].textContent, 'HT');
+    assert.equal(chips[0].title, 'Heavy');
+    assert.equal(chips[1].textContent, 'TD');
+    assert.equal(chips[2], undefined, 'no chip without a class');
+    rows.forEach(row => assert.ok(hasClass(row.children[0].children[0], 'dss-vehicle'), 'the name control is still first'));
+});
+
+test('premium finance: prominent cards carry money icons and the net icon follows the sign', async () => {
+    const cases = [[-1200, 'fin-loss'], [500, 'fin-profit'], [0, 'fin-credits'], [null, 'fin-credits']];
+    for (const item of cases) {
+        const value = finValue(finSummary({ net: finMetric(item[0], item[0] === null ? 0 : 1, 1), average_net: item[0] }),
+            { palette: true, items: [finItem({ effective_net: item[0], calculated_net: item[0] })] });
+        const h = await openFinance(value);
+        const icons = card => card.children[0].children.map(node => node.className.replace(/^dss-ico dss-ico-/, ''));
+        assert.deepEqual(icons(statCard(h, 'Gross income')), ['fin-credits']);
+        assert.deepEqual(icons(statCard(h, 'Expenses (matched)')), ['fin-expenses']);
+        assert.deepEqual(icons(statCard(h, 'Net profit or loss')), [item[1]], 'net ' + item[0]);
+        assert.ok(hasClass(statCard(h, 'Net profit or loss'), 'dss-fin-main'), 'net is the main card');
+        assert.deepEqual(icons(statCard(h, 'Reserve (not in net)')), ['fin-reserve']);
+        assert.equal(statCard(h, 'Reserve (not in net)').children[1].textContent, creditsOf(1914));
+    }
+});
+function creditsOf(value) { return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+test('premium finance: the expense distribution is drawn only for known categories on the same battles', async () => {
+    const same = await openFinance(finValue(null, { palette: true }));
+    const bar = nodesWith(same, 'dss-share');
+    assert.equal(bar.length, 1);
+    const widths = bar[0].children.map(node => parseFloat(node.style.width));
+    assert.equal(widths.length, 2, 'the zero category draws no segment');
+    assert.ok(Math.abs(widths[0] + widths[1] - 100) < 0.2, 'segments fill the bar: ' + widths);
+    assert.ok(Math.abs(widths[0] - 100 * 48000 / 48669) < 0.1);
+    const labels = nodesWith(same, 'dss-share-item').map(node => node.textContent);
+    assert.deepEqual(labels, ['Ammunition 99%', 'Repairs 1%', 'Consumables 0%']);
+
+    const differing = await openFinance(finValue(finSummary({ expenses: {
+        repair: finMetric(669, 1, 3), ammunition: finMetric(48000, 2, 3), consumables: finMetric(0, 1, 3) } }), { palette: true }));
+    assert.equal(nodesWith(differing, 'dss-share').length, 0, 'different coverage: no shared bar');
+    assert.ok(textOf(content(differing)).indexOf('Distribution not drawn') >= 0);
+
+    const unknown = await openFinance(finValue(finSummary({ expenses: {
+        repair: finMetric(null, 0, 3), ammunition: finMetric(null, 0, 3), consumables: finMetric(null, 0, 3) } }), { palette: true }));
+    assert.equal(nodesWith(unknown, 'dss-share').length, 0);
+    assert.equal(nodesWith(unknown, 'dss-share-item').length, 0, 'unavailable expenses draw nothing');
+});
+
+test('premium finance: expense rows keep their bars and gain a category icon inside the label', async () => {
+    const h = await openFinance(finValue(null, { palette: true }));
+    const rows = nodesWith(h, 'dss-expense');
+    assert.equal(rows.length, 3);
+    assert.deepEqual(rows.map(row => row.children[0].children.map(node => node.className.replace(/^dss-ico dss-ico-/, '')).join()),
+        ['fin-ammunition', 'fin-repairs', 'fin-consumables']);
+    assert.deepEqual(rows.map(row => row.children[0].textContent), ['Ammunition', 'Repairs', 'Consumables']);
+    assert.equal(nodesWith(h, 'dss-coverage-text')[0].children.length, 1, 'coverage icon');
+});
+
+test('premium finance: partial coverage keeps reserve and coverage as separate, labelled elements', async () => {
+    const h = await openFinance(finValue(null, { palette: true }));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('Partial coverage') >= 0);
+    assert.ok(hasClass(statCard(h, 'Reserve (not in net)'), 'dss-stat-reserve'));
+    assert.ok(!hasClass(statCard(h, 'Net profit or loss'), 'dss-stat-reserve'));
+    assert.ok(nodesWith(h, 'dss-section-title').some(node => node.textContent === 'Coverage'));
+});
+
+test('premium finance: battle rows mark the reconciliation state and keep eight cells', async () => {
+    const items = ['match', 'mismatch', 'native_only', 'unavailable'].map(state => finItem({ reconciliation: state }));
+    const h = await openFinance(finValue(null, { palette: true, items }));
+    const rows = nodesWith(h, 'dss-row-body').filter(row => row.children.length === 8);
+    assert.equal(rows.length, 4);
+    assert.deepEqual(rows.map(row => row.children[7].className.replace(/^.*dss-recon-/, '')),
+        ['match', 'mismatch', 'native_only', 'unavailable']);
+});
+
+test('premium theme: the new assembled rules use rem only and keep the panel inside the existing safety guards', async () => {
+    const css = GAMEFACE.css;
+    const theme = css.slice(css.indexOf('/* Phase 14C premium theme'));
+    assert.ok(theme.length > 1000);
+    assert.deepEqual(theme.match(/[0-9.]+em\b/g) || [], [], 'no em units');
+    assert.ok(theme.indexOf('px') < 0 || !/[0-9]px/.test(theme.replace(/1px solid/g, '')), 'borders only use 1px');
+    assert.ok(/PANEL_MIN_UNITS = 420/.test(SCRIPT) && /PANEL_MIN_HEIGHT_UNITS = 240/.test(SCRIPT), 'placement guards are unchanged');
+    assert.ok(!/(^|[^-])animation\s*:|@keyframes|transition\s*:/.test(css), 'no animation');
 });
 
 async function run() {

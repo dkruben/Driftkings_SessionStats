@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Builds prototype/ui_preview.html: an offline preview of the SessionStats panel (Phase 14A).
+"""Builds prototype/ui_preview.html: an offline preview of the SessionStats panel (Phase 14A, premium UI in 14C).
 
 The page runs the real Gameface runtime files, assembled from src/gameface by tools/build_wotmod.py (the same assembly as
 the package build and the harness), against a scripted stand-in for DGI. The data is
@@ -18,6 +18,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -334,8 +335,57 @@ __HANGAR__
         });
     }
 }());
+</script>
+<script>
+// Optional diagnostic (?measure=1): lists every clipped label, value, cell or tab as JSON in #dss-measure.
+if (new URLSearchParams(location.search).get('measure')) {
+    var report = function () {
+        var out = [], nodes = document.querySelectorAll('.dss-panel .dss-cell, .dss-panel .dss-label, .dss-panel .dss-value, .dss-panel .dss-area, .dss-panel .dss-expense-label, .dss-panel .dss-hero-note, .dss-panel .dss-sort, .dss-panel .dss-vehicle, .dss-panel .dss-coverage-text');
+        Array.prototype.forEach.call(nodes, function (node) {
+            if (node.scrollWidth > node.clientWidth + 1) { out.push({cls: node.className, text: node.textContent, scroll: node.scrollWidth, client: node.clientWidth}); }
+        });
+        var pre = document.getElementById('dss-measure');
+        if (!pre) {
+            pre = document.createElement('pre');
+            pre.id = 'dss-measure';
+            pre.style.cssText = 'position:fixed;left:8px;bottom:90px;margin:0;padding:6px 10px;background:#000;color:#ff6;font:12px monospace;z-index:99;max-width:1100px;white-space:pre-wrap';
+            document.body.appendChild(pre);
+        }
+        pre.textContent = 'MEASURE checked=' + nodes.length + ' clipped=' + out.length + String.fromCharCode(10) + out.map(function (item) {
+            return item.text + '  [' + item.scroll + '>' + item.client + '] ' + item.cls;
+        }).join(String.fromCharCode(10));
+    };
+    setInterval(report, 600);
+}
+// Optional (?scroll=N): scrolls the panel content once the view has rendered, to show lower sections in a screenshot.
+if (new URLSearchParams(location.search).get('scroll')) {
+    setTimeout(function () {
+        var box = document.querySelector('.dss-content');
+        if (box) { box.scrollTop = parseInt(new URLSearchParams(location.search).get('scroll'), 10); }
+    }, 2500);
+}
 </script></body></html>
 '''
+
+
+def inline_images(css):
+    """Replaces every packaged image URL in the stylesheet with a data URI of the very same source PNG.
+
+    The game loads these files from coui:// paths inside the package; the offline page has no such scheme, so the same bytes
+    (build_wotmod.gui_asset_bytes) are embedded instead. Font URLs are left as they are (the preview falls back to a system
+    font). Nothing is fetched from the network."""
+    prefix = 'coui://' + build_wotmod.GAMEFACE_ARCHIVE
+
+    def swap(match):
+        rel = build_wotmod.GAMEFACE_ARCHIVE + match.group(1)
+        if rel not in build_wotmod.GUI_IMAGES:
+            raise SystemExit('stylesheet references an image that is not in the inventory: ' + rel)
+        return "url('data:image/png;base64,%s')" % base64.b64encode(build_wotmod.gui_asset_bytes(rel)).decode('ascii')
+
+    out = re.sub(r"url\('" + re.escape(prefix) + r"(assets/[^']+)'\)", swap, css)
+    if prefix + 'assets/' in out:
+        raise SystemExit('an image url was not inlined')
+    return out
 
 
 def build():
@@ -344,7 +394,7 @@ def build():
         scenarios[name] = collect(name)
     # The same assembled runtime files as the package build and the harness (tools/build_wotmod.py).
     script = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js').decode('utf-8')
-    css = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'widget.css').decode('utf-8')
+    css = inline_images(build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'widget.css').decode('utf-8'))
     # The renderer is shipped as a module with `export default`; the preview needs the plugin object and a stylesheet
     # URL it can load outside the game, and nothing else is changed.
     assert script.count('export default {') == 1

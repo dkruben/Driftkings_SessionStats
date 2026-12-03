@@ -19,3 +19,12 @@ var COLUMNS = [['name', 'Vehicle'], ['tier', 'Tier'], ['battles', 'Battles'], ['
     ['average_damage_dealt', 'Avg. damage'], ['damage_ratio', 'Dmg ratio'], ['wn8', 'WN8*'],
     ['wnx', 'WNX'], ['average_base_xp', 'Avg. base XP']];
 
+// Phase 14C: icon names (each has a rule in styles/icons.css and a PNG in assets/), tick-ring size and class chips.
+var ICON_NAMES = ['nav-overview', 'nav-overview-active', 'nav-vehicles', 'nav-vehicles-active', 'nav-history',
+    'nav-history-active', 'nav-finance', 'nav-finance-active', 'stat-battles', 'stat-victory', 'stat-defeat',
+    'stat-draw', 'stat-damage', 'stat-received', 'stat-ratio', 'stat-accuracy', 'stat-penetration', 'stat-frags',
+    'stat-spotting', 'stat-assistance', 'stat-survival', 'stat-xp', 'stat-rating', 'fin-credits', 'fin-ammunition',
+    'fin-repairs', 'fin-consumables', 'fin-expenses', 'fin-profit', 'fin-loss', 'fin-reserve', 'fin-coverage',
+    'brand-emblem'];
+var RING_TICKS = 40;
+var CLASS_CHIPS = {lightTank: 'LT', mediumTank: 'MT', heavyTank: 'HT', 'AT-SPG': 'TD', SPG: 'SPG'};

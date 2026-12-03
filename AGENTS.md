@@ -16,7 +16,8 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 - `src/gameface/`: ES5 source fragments (`hangar.js` plugin entry, `core/`, `components/`, `views/`, `styles/`) plus the DGI
   descriptor JSON. The runtime `hangar.js` and `widget.css` are assembled from them by `tools/build_wotmod.py` in an explicit
   order and are never committed. `mount()` spans the fragments from `core/shell.js` to `core/lifecycle.js`: they share one closure,
-  so keep state inside it, add no globals and no extra loader. The Phase 14A modern UI awaits owner visual approval; it is not in
+  so keep state inside it, add no globals and no extra loader. Local PNG assets are under `src/gameface/assets` (inventory in
+  `tools/build_wotmod.py`, provenance in `docs/ASSETS.md`). The Phase 14C premium UI awaits owner visual approval; it is not in
   any accepted package.
 - `tests/`, `tools/build_wotmod.py` (the only build tool), `prototype/` (visual mockups), `docs/`.
 - `build/` is temporary output and `dist/` holds accepted packages; both are git-ignored.

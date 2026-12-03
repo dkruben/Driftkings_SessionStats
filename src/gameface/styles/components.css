@@ -9,11 +9,6 @@
     border-bottom: 1px solid rgba(255, 255, 255, .08);
 }
 .dss-head-text { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; }
-.dss-mark { position: relative; flex: 0 0 auto; width: 18rem; height: 16rem; margin-right: 8rem; }
-.dss-mark-bar { position: absolute; bottom: 0; width: 4rem; background: linear-gradient(180deg, #f0a53c, #b8691a); }
-.dss-mark-1 { left: 0; height: 6rem; }
-.dss-mark-2 { left: 7rem; height: 11rem; }
-.dss-mark-3 { left: 14rem; height: 16rem; }
 .dss-h1 { font-size: 17rem; line-height: 24rem; font-weight: 700; margin-right: 10rem; letter-spacing: .5rem; }
 .dss-head-period {
     display: inline;
@@ -89,21 +84,7 @@
 }
 .dss-area:hover { background: rgba(255, 255, 255, .06); color: #eae6d8; border: 0; border-bottom: 2rem solid rgba(217, 130, 25, .45); }
 .dss-area.dss-pressed { border: 0; border-bottom: 2rem solid #E39A2E; background: rgba(217, 130, 25, .10); color: #ffffff; }
-.dss-glyph { position: absolute; left: 10rem; top: 7rem; width: 14rem; height: 12rem; color: inherit; }
-.dss-glyph i { position: absolute; display: block; background: #A5A59B; }
-.dss-area.dss-pressed .dss-glyph i { background: #E39A2E; }
-.dss-glyph-overview .dss-g1 { left: 0; bottom: 0; width: 3rem; height: 5rem; }
-.dss-glyph-overview .dss-g2 { left: 5rem; bottom: 0; width: 3rem; height: 9rem; }
-.dss-glyph-overview .dss-g3 { left: 10rem; bottom: 0; width: 3rem; height: 12rem; }
-.dss-glyph-vehicles .dss-g1 { left: 0; bottom: 1rem; width: 14rem; height: 4rem; border-radius: 1rem; }
-.dss-glyph-vehicles .dss-g2 { left: 3rem; bottom: 5rem; width: 6rem; height: 4rem; border-radius: 1rem; }
-.dss-glyph-vehicles .dss-g3 { left: 9rem; bottom: 6rem; width: 5rem; height: 1rem; }
-.dss-glyph-history .dss-g1 { left: 0; top: 1rem; width: 14rem; height: 2rem; }
-.dss-glyph-history .dss-g2 { left: 0; top: 5rem; width: 10rem; height: 2rem; }
-.dss-glyph-history .dss-g3 { left: 0; top: 9rem; width: 12rem; height: 2rem; }
-.dss-glyph-finance .dss-g1 { left: 1rem; top: 0; width: 12rem; height: 12rem; border-radius: 6rem; background: transparent; border: 2rem solid #A5A59B; box-sizing: border-box; }
-.dss-area.dss-pressed .dss-glyph-finance .dss-g1 { border-color: #E39A2E; }
-.dss-glyph-finance .dss-g2 { left: 6rem; top: 3rem; width: 2rem; height: 6rem; }
+.dss-glyph { position: absolute; left: 9rem; top: 5rem; width: 16rem; height: 16rem; }
 /* Secondary action: smaller, transparent, at the end of the session row. */
 .dss-reset {
     margin: 0 0 0 auto;
@@ -200,7 +181,6 @@
 .dss-vehicle:hover { color: #E39A2E; }
 /* Metric cards. A statistic row is a flex row of cards with one margin between them. */
 .dss-stats { align-items: stretch; margin: 6rem 0; }
-.dss-headline { margin: 2rem 0 8rem; }
 .dss-stat {
     flex: 1 1 0;
     min-width: 0;
@@ -214,14 +194,8 @@
     background: rgba(255, 255, 255, .04);
 }
 .dss-stat:first-child { margin-left: 0; }
-.dss-headline .dss-stat {
-    padding: 8rem 10rem 9rem;
-    border-top: 2rem solid #c9741a;
-    background: linear-gradient(180deg, rgba(217, 130, 25, .10), rgba(255, 255, 255, .03));
-}
 .dss-label { display: block; font-size: 11rem; line-height: 14rem; color: #A5A59B; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .3rem; }
 .dss-value { display: block; margin-top: 2rem; font-size: 15rem; line-height: 19rem; overflow: hidden; text-overflow: ellipsis; }
-.dss-headline .dss-value { font-size: 22rem; line-height: 27rem; font-weight: 700; }
 .dss-meter { display: block; height: 3rem; margin-top: 6rem; border-radius: 2rem; background: rgba(255, 255, 255, .09); }
 .dss-meter-fill { display: block; height: 3rem; border-radius: 2rem; background: linear-gradient(90deg, #b8691a, #f0a53c); }
 .dss-section-title {

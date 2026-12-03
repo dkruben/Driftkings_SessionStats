@@ -22,6 +22,11 @@
   byte-identical and ten preview renders are pixel-identical. 343 tests per Python run and 85 harness tests pass. No
   package was built for release, nothing was installed and the game was not launched.
 
+- Phase 14C (local branch `feature/14c-premium-ui`, not pushed): premium Gameface UI with 35 local PNG assets, a tick-ring
+  win-rate gauge, a distinct WN8 card, expense distribution bar and the four views redesigned. Previewed offline only
+  (`prototype/ui_preview_screens/14c/`, Chromium). **Awaiting owner visual approval; no runtime candidate exists.** The
+  reference images listed in the brief (`prototype/modern_reference/`) were not present, so the design follows the written brief.
+
 ## Validated
 
 - Schema 2 partitioned storage, with a migration validated on NA; Schema 1 remains readable.
@@ -53,8 +58,8 @@
 
 ## Next
 
-Owner review of Phase 14B, then owner visual approval of the Phase 14A UI and the premium visual design and dedicated icons
-(not started). Progression is not started.
+Owner visual approval of the Phase 14C premium UI (screenshots in `prototype/ui_preview_screens/14c/`); only then a runtime
+candidate. Progression is not started.
 The new Python package layout and the 14A UI have never run in the game: the first candidate built from them needs a runtime
 check (entry import, UI mount, one recorded battle) before it can replace alpha.10.
 Historical validation evidence: `E:\DK_Archive\SessionStats\evidence\` (see `docs/ARCHIVE_INDEX.md`).

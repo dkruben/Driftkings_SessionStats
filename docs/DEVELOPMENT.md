@@ -28,6 +28,8 @@ python tools\build_wotmod.py assemble --output-dir build\gameface     # writes h
 The package build, the Node harness and `prototype\build_ui_preview.py` all call the same assembler. A new fragment must be added
 to `GAMEFACE_ASSEMBLY` at the right position (the position is the runtime order); the build and `test_gameface_assembly.py` fail
 for a fragment that is missing, duplicated or unlisted. `.gitattributes` keeps the fragments LF; the assembler normalises anyway.
+Images live in `src/gameface/assets` and are listed in `GUI_IMAGE_NAMES`; redraw them with
+`python tools\generate_gui_assets.py` (Pillow, development only; see `docs/ASSETS.md`).
 To check a refactor, compare the SHA-256 of the assembled files with the previous phase's output (the pin in the test).
 A `Storage path validation failed` log line during the run comes from a negative test and is expected.
 
@@ -54,7 +56,8 @@ compared entry by entry; compare module code objects through the mapping in `doc
 python prototype\build_ui_preview.py        # writes prototype\ui_preview.html (real hangar.js and widget.css, synthetic data)
 ```
 
-Open it in a browser; URL parameters `scenario`, `view`, `period`, `scale`, `open` select the state. It renders in Chromium,
+Open it in a browser; URL parameters `scenario`, `view`, `period`, `scale`, `open` select the state (`scroll=N` scrolls the panel
+content, `measure=1` overlays the list of clipped labels). Package images are embedded as data URIs from the same files. It renders in Chromium,
 not Gameface, and its screenshots are in `prototype\ui_preview_screens\`.
 
 ## Accepted packages

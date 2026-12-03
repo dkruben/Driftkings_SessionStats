@@ -18,11 +18,11 @@ import build_wotmod  # noqa: E402
 JS = build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js'
 CSS = build_wotmod.GAMEFACE_ARCHIVE + 'widget.css'
 
-# Phase 14B equivalence pin: the assembled files are byte-identical to the Phase 14A sources (commit ace26dc, LF text).
-# A later phase that changes the Gameface output on purpose must update these two values and say so in its report.
+# Output pin. Phase 14B pinned the Phase 14A bytes (a6ceae45..., fe1c20fc...). Phase 14C changes the Gameface output on
+# purpose (premium UI), so these two values were updated deliberately; every assembly and determinism check below is kept.
 PIN = {
-    JS: ('a6ceae45c4f0b12e6c19e30edd4b756090c87542971f40c300e8cd7600ba368f', 65261),
-    CSS: ('fe1c20fcc6f5968728d558fcbca47c3923b5951e6fd09348ddfdb9020c8ba063', 17313),
+    JS: ('ae3d596ec24ea2734c1ee74fdf18154a04a9a0bed29089c0429e3ba1b3ee76fe', 74117),
+    CSS: ('2dda62a20c75f8c927c13adb3ee602851b2ccd8c9d6e4f2fd324d86c0f60e436', 29575),
 }
 
 
@@ -92,10 +92,11 @@ class OrderTests(unittest.TestCase):
         script = build_wotmod.assemble_gameface(JS).decode('utf-8')
         markers = ['/* SessionStats Hangar widget', 'var runtimeURL', 'function measure(', 'function formatNumber(',
                    'function parse(', 'function loadAsset(', 'function mount(window, source)', 'var stopped = false',
-                   'function reportVisibility(', 'function render(', 'function sendRequest(', 'function inspect(',
-                   'var VEHICLE_COLUMNS', 'function overviewBody(', 'function pager(', 'function vehiclesBody(',
-                   'function historyBody(', 'var FINANCE_VEHICLE_COLUMNS', 'function buildContent(',
-                   'function dispose(', 'return dispose;', 'function Empty()', 'export default {']
+                   'function reportVisibility(', 'function render(', 'function icon(', 'function ring(',
+                   'function sendRequest(', 'function inspect(', 'var VEHICLE_COLUMNS', 'function heroCard(',
+                   'function overviewHeadline(', 'function overviewBody(', 'function pager(', 'function vehiclesBody(',
+                   'function historyBody(', 'var FINANCE_VEHICLE_COLUMNS', 'function expenseDistribution(',
+                   'function buildContent(', 'function dispose(', 'return dispose;', 'function Empty()', 'export default {']
         positions = [script.index(marker) for marker in markers]
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(script.count('export default'), 1)
@@ -105,7 +106,8 @@ class OrderTests(unittest.TestCase):
     def test_css_cascade_order_is_preserved(self):
         css = build_wotmod.assemble_gameface(CSS).decode('utf-8')
         markers = ['@font-face', '.dss-widget {', '.dss-panel {', '.dss-content {', '.dss-head {', '.dss-area {',
-                   '.dss-row {', '.dss-stat {', '.dss-pagerbar {', '\n.dss-footer {', '.dss-stat-net-up']
+                   '.dss-row {', '.dss-stat {', '.dss-pagerbar {', '\n.dss-footer {', '.dss-stat-net-up',
+                   '.dss-ico-nav-overview {', '/* Phase 14C premium theme']
         positions = [css.index(marker) for marker in markers]
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(css.count('{'), css.count('}'))
@@ -149,7 +151,7 @@ class DeterminismTests(unittest.TestCase):
 
 
 class EquivalenceTests(unittest.TestCase):
-    def test_assembled_files_equal_the_phase_14a_baseline_bytes(self):
+    def test_assembled_files_equal_the_pinned_phase_14c_bytes(self):
         for rel, (digest, size) in PIN.items():
             data = build_wotmod.assemble_gameface(rel)
             self.assertEqual(len(data), size, rel)
@@ -159,7 +161,8 @@ class EquivalenceTests(unittest.TestCase):
         script = build_wotmod.assemble_gameface(JS)
         self.assertIn(b"'coui://gui/gameface/mods/driftkings_sessionstats/widget.css'", script)
         self.assertIn(b"'coui://gui/gameface/mods/dgi/dgi_runtime.js'", script)
-        self.assertEqual(build_wotmod.GUI_ASSETS, (JS, CSS, 'gui/gen_resources/driftkings.sessionstats.json'))
+        self.assertEqual(build_wotmod.GUI_ASSETS[:3], (JS, CSS, 'gui/gen_resources/driftkings.sessionstats.json'))
+        self.assertEqual(build_wotmod.GUI_ASSETS[3:], build_wotmod.GUI_IMAGES)
         with open(build_wotmod.source_path('gui/gen_resources/driftkings.sessionstats.json'), 'rb') as stream:
             self.assertIn(b'R.mods.driftkings_sessionstats.hangar', stream.read())
 
@@ -176,6 +179,94 @@ class EquivalenceTests(unittest.TestCase):
         with zipfile.ZipFile(os.path.join(temp, build_wotmod.PACKAGE_NAME)) as archive:
             for rel in (JS, CSS):
                 self.assertEqual(archive.read('res/' + rel), build_wotmod.assemble_gameface(rel))
+
+
+class GraphicalAssetTests(unittest.TestCase):
+    def test_image_inventory_is_complete(self):
+        self.assertEqual(build_wotmod.gui_image_problems(), [])
+        self.assertEqual(len(build_wotmod.GUI_IMAGES), len(set(build_wotmod.GUI_IMAGES)))
+        self.assertEqual(len(build_wotmod.GUI_IMAGES), 35)
+
+    def test_every_image_is_a_small_png_and_no_extra_file_exists(self):
+        base = os.path.join(GAMEFACE, 'assets')
+        total = 0
+        for name in build_wotmod.GUI_IMAGE_NAMES:
+            with open(os.path.join(base, *name.split('/')), 'rb') as stream:
+                data = stream.read()
+            self.assertTrue(data.startswith(build_wotmod.PNG_SIGNATURE), name)
+            self.assertLessEqual(len(data), build_wotmod.MAX_IMAGE_BYTES, name)
+            total += len(data)
+        self.assertLess(total, 300 * 1024)
+        on_disk = sorted(os.path.relpath(os.path.join(folder, f), base).replace(os.sep, '/')
+                         for folder, _d, files in os.walk(base) for f in files)
+        self.assertEqual(on_disk, sorted(build_wotmod.GUI_IMAGE_NAMES))
+
+    def test_icon_family_covers_the_required_categories(self):
+        names = set(build_wotmod.GUI_IMAGE_NAMES)
+        for stem in ('battles', 'victory', 'defeat', 'damage', 'received', 'accuracy', 'penetration', 'frags', 'spotting',
+                     'assistance', 'survival', 'xp', 'rating'):
+            self.assertIn('icons/statistics/%s.png' % stem, names)
+        for stem in ('credits', 'ammunition', 'repairs', 'consumables', 'expenses', 'profit', 'reserve'):
+            self.assertIn('icons/finance/%s.png' % stem, names)
+        for stem in ('overview', 'vehicles', 'history', 'finance'):
+            self.assertIn('icons/navigation/%s.png' % stem, names)
+            self.assertIn('icons/navigation/%s_active.png' % stem, names)
+        self.assertIn('images/branding/emblem.png', names)
+
+    def test_stylesheet_urls_are_local_and_point_at_inventory_files(self):
+        import re
+        css = build_wotmod.assemble_gameface(CSS).decode('utf-8')
+        urls = re.findall(r"url\('([^']+)'\)", css)
+        prefix = 'coui://' + build_wotmod.GAMEFACE_ARCHIVE
+        images = set()
+        for url in urls:
+            self.assertTrue(url.startswith('coui://gui/gameface/'), url)
+            if url.startswith(prefix):
+                images.add(url[len(prefix):])
+        self.assertEqual(sorted(images), sorted(build_wotmod.GUI_IMAGE_ROOT + n for n in build_wotmod.GUI_IMAGE_NAMES
+                                               ))
+        for forbidden in ('http:', 'https:', '@import', 'data:'):
+            self.assertNotIn(forbidden, css)
+
+    def test_icon_names_in_the_renderer_match_the_stylesheet_rules(self):
+        import re
+        script = build_wotmod.assemble_gameface(JS).decode('utf-8')
+        css = build_wotmod.assemble_gameface(CSS).decode('utf-8')
+        table = re.search(r'var ICON_NAMES = \[([^\]]*)\]', script).group(1)
+        names = re.findall(r"'([^']+)'", table)
+        self.assertEqual(len(names), len(set(names)))
+        rules = re.findall(r'\.dss-ico-([a-z-]+) \{', css)
+        self.assertEqual(sorted(names), sorted(rules))
+
+    def test_a_missing_unlisted_or_invalid_image_is_reported(self):
+        temp = tempfile.mkdtemp(prefix='dss-gf-')
+        self.addCleanup(shutil.rmtree, temp)
+        copy = os.path.join(temp, 'gameface')
+        shutil.copytree(GAMEFACE, copy)
+        os.remove(os.path.join(copy, 'assets', 'icons', 'finance', 'credits.png'))
+        with open(os.path.join(copy, 'assets', 'extra.png'), 'wb') as stream:
+            stream.write(build_wotmod.PNG_SIGNATURE)
+        with open(os.path.join(copy, 'assets', 'icons', 'finance', 'loss.png'), 'wb') as stream:
+            stream.write(b'not a png')
+        problems = build_wotmod.gui_image_problems(copy)
+        self.assertIn('missing image: icons/finance/credits.png', problems)
+        self.assertIn('image not in the inventory: extra.png', problems)
+        self.assertIn('not a PNG file: icons/finance/loss.png', problems)
+
+    def test_package_source_mapping_resolves_every_image(self):
+        for rel in build_wotmod.GUI_IMAGES:
+            self.assertTrue(os.path.isfile(build_wotmod.source_path(rel)), rel)
+            self.assertIn('res/' + rel, build_wotmod.expected_names())
+
+    @unittest.skipUnless(sys.version_info[:2] == (2, 7), 'the package build needs the Python 2.7 runtime')
+    def test_a_throwaway_build_packages_every_image_unchanged(self):
+        temp = tempfile.mkdtemp(prefix='dss-build-')
+        self.addCleanup(shutil.rmtree, temp)
+        build_wotmod.build('0.1.0-alpha.99', temp)
+        with zipfile.ZipFile(os.path.join(temp, build_wotmod.PACKAGE_NAME)) as archive:
+            for rel in build_wotmod.GUI_IMAGES:
+                with open(build_wotmod.source_path(rel), 'rb') as stream:
+                    self.assertEqual(archive.read('res/' + rel), stream.read(), rel)
 
 
 if __name__ == '__main__':

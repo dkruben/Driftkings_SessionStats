@@ -52,10 +52,12 @@ src/gameface/
                          shell (opens mount(): DOM helpers, skeleton, instance state), placement, requests (single-flight),
                          interaction (model inspection, controls), panel (content orchestration, footer), lifecycle (dispose,
                          observers, closes mount())
-  components/            card (widget card, painting), metrics (columns, cells, headers, stat cards, meters, comparison bar),
-                         lists (list labels, pagination)
+  components/            card (widget card, painting), icons (PNG icon helper), charts (tick ring, share bar), metrics
+                         (columns, cells, headers, stat and hero cards, meters, comparison bar), lists (labels, pagination)
   views/                 overview, vehicles (list and detail), history, finance
-  styles/                base (fonts), card, layout (panel frame and bands), components, views (finance)
+  styles/                base (fonts), card, layout (panel frame and bands), components, views (finance), icons (generated
+                         image rules), theme (Phase 14C premium layer, loaded last)
+  assets/                icons/{navigation,statistics,finance}/ and images/branding/ (35 PNG files, docs/ASSETS.md)
   driftkings.sessionstats.json   DGI descriptor (copied unchanged)
 ```
 
@@ -66,8 +68,10 @@ preserved. The renderer keeps all instance state in the closure of `mount(window
 `core/shell.js` and closes in `core/lifecycle.js`, so the fragments between them are **source fragments, not modules**: they
 are not valid JavaScript on their own, there are no shared globals and no extra runtime loader. The two consumers other than
 the package build use the same assembly: the Node harness runs `build_wotmod.py assemble` and the preview imports the
-assembler. There is no `theme` style file yet: colours and gradients still live in the component rules and move into a theme
-layer only with the premium visual design.
+assembler. Phase 14C adds `styles/theme.css` (the premium layer, loaded last so it refines the 14A rules) and the graphical
+assets: the package gains 35 PNG entries (`GUI_IMAGES`), checked by `gui_image_problems()` and by `verify`. Charts are plain
+boxes (no canvas or SVG): `ring()` draws forty rotated ticks for the win rate and `shareBar()` splits the verified expenses;
+both draw only from real finite values. `transform: rotate()` on the ticks is the one CSS feature not yet confirmed in the game.
 
 ## Runtime archive
 

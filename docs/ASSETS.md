@@ -1,0 +1,43 @@
+# Graphical assets (Phase 14C)
+
+The premium UI uses 35 transparent PNG files under `src/gameface/assets/`. They are packaged beside `hangar.js` and referenced
+only from `widget.css` through `coui://gui/gameface/mods/driftkings_sessionstats/assets/...` URLs. There are no remote requests,
+no icon fonts, no CDN and no third-party libraries. PNG is the conservative format: native SVG support in Gameface is not
+confirmed.
+
+## Provenance and redistribution
+
+- **Origin:** every image is original to this project. `tools/generate_gui_assets.py` draws each one from geometric primitives
+  (polygons, circles, lines, gradients) with Pillow. No third-party artwork, icon set, stock image, font glyph or trademarked
+  logo was used or traced, and nothing was downloaded.
+- **Author:** the generator and its output were written for the Driftkings project in Phase 14C.
+- **Redistribution:** the images are part of the project and ship inside the mod package. The repository has no `LICENSE` file
+  yet, so the project's licence (and therefore the licence of these images) is the owner's decision; there is nothing in them
+  that restricts redistribution with the mod. The emblem is a Driftkings brand mark and should be treated as the owner's
+  trademark artwork.
+- **Not included:** the Warhelios fonts referenced by `base.css` come from the game client and are not packaged.
+- **Reproducibility:** `python tools\generate_gui_assets.py` rewrites the PNG files and `styles/icons.css`;
+  `--check` validates the inventory. Pillow is a development dependency only; the build never runs the generator.
+
+## Inventory (explicit in `tools/build_wotmod.py`, `GUI_IMAGE_NAMES`)
+
+| Folder | Files | Used for |
+|---|---|---|
+| `icons/navigation/` (8) | overview, vehicles, history, finance, each with `_active` | tabs (muted and active variant) |
+| `icons/statistics/` (15) | battles, victory, defeat, draw, damage, received, ratio, accuracy, penetration, frags, spotting, assistance, survival, xp, rating | metric cards, result legend, history result |
+| `icons/finance/` (9) | credits, ammunition, repairs, consumables, expenses, profit, loss, reserve, coverage | finance cards, expense rows, coverage |
+| `images/branding/` (3) | emblem (64x64), header_banner (768x44), card_accent (64x64) | header brand mark and banner, WN8 card corner, empty states |
+
+Icons are 48x48 RGBA with a metallic gradient: orange (identity), silver (muted navigation), green (victory, profit), red
+(defeat, loss, expenses), grey (draw, reserve). The semantic tones match the Python palette fallbacks; live rating and result
+colours still come from Python and are applied by `hangar.js`.
+
+## How they are wired
+
+1. `tools/build_wotmod.py`: `GUI_IMAGE_NAMES` -> `GUI_IMAGES` (archive paths) -> `GUI_ASSETS`; `gui_image_problems()` fails the
+   build for a missing, unlisted, non-PNG or oversized (24 KB) file; `verify` checks the packaged bytes and that every
+   stylesheet `url()` is a `coui://gui/gameface/` path to a packaged file.
+2. `styles/icons.css` (generated): one `.dss-ico-<name>` rule per icon; `core/constants.js` `ICON_NAMES` lists the same names and
+   `components/icons.js` `icon()` draws nothing for an unknown name. Tests keep the three in agreement.
+3. The offline preview embeds the very same PNG bytes as data URIs (`inline_images`), so the preview, the harness and the package
+   consume one set of sources.

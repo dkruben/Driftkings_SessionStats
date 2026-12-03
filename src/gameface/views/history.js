@@ -11,8 +11,10 @@
             cell(row, HISTORY_COLUMNS[0], formatTime(item.battle_started_at));
             cell(row, HISTORY_COLUMNS[1], vehicleLabel(v, item.vehicle_id)).title = vehicleLabel(v, item.vehicle_id);
             cell(row, HISTORY_COLUMNS[2], item.map_name || DASH);
-            paintResult(cell(row, HISTORY_COLUMNS[3], resultLabel(item.result),
-                (resultClass(item.result) + ' dss-pill').trim()), item.result);
+            var resultCell = cell(row, HISTORY_COLUMNS[3], resultLabel(item.result),
+                (resultClass(item.result) + ' dss-pill').trim());
+            paintResult(resultCell, item.result);
+            if (known) { icon(resultCell, 'stat-' + item.result, 'dss-res-ico'); }
             cell(row, HISTORY_COLUMNS[4], formatNumber(item.damage_dealt));
             cell(row, HISTORY_COLUMNS[5], formatNumber(item.assistance_total));
             cell(row, HISTORY_COLUMNS[6], formatNumber(item.kills));

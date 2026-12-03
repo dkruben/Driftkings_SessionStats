@@ -23,11 +23,11 @@ function mount(window, source) {
     root.setAttribute('aria-label', 'SessionStats');
     root.setAttribute('aria-expanded', 'false');
     root.style.display = 'none';
-    var icon = add(root, 'span', 'dss-icon');
-    icon.setAttribute('aria-hidden', 'true');
-    add(icon, 'i', 'dss-bar dss-bar-1');
-    add(icon, 'i', 'dss-bar dss-bar-2');
-    add(icon, 'i', 'dss-bar dss-bar-3');
+    var cardIcon = add(root, 'span', 'dss-icon');
+    cardIcon.setAttribute('aria-hidden', 'true');
+    add(cardIcon, 'i', 'dss-bar dss-bar-1');
+    add(cardIcon, 'i', 'dss-bar dss-bar-2');
+    add(cardIcon, 'i', 'dss-bar dss-bar-3');
     var main = add(root, 'div', 'dss-main');
     add(main, 'b', 'dss-title', 'SessionStats');
     add(main, 'small', 'dss-session', 'Current Session');
@@ -45,14 +45,12 @@ function mount(window, source) {
     var panel = add(doc.body, 'section', 'dss-panel');
     panel.setAttribute('aria-label', 'SessionStats statistics');
     panel.style.display = 'none';
-    var head = add(panel, 'header', 'dss-head');
+    var head = add(panel, 'header', 'dss-head dss-banner');
     var headText = add(head, 'div', 'dss-head-text');
-    var mark = add(headText, 'span', 'dss-mark');
-    mark.setAttribute('aria-hidden', 'true');
-    add(mark, 'i', 'dss-mark-bar dss-mark-1');
-    add(mark, 'i', 'dss-mark-bar dss-mark-2');
-    add(mark, 'i', 'dss-mark-bar dss-mark-3');
-    add(headText, 'b', 'dss-h1', 'SessionStats');
+    icon(headText, 'brand-emblem', 'dss-mark');   // the Driftkings emblem, a local PNG
+    var titles = add(headText, 'div', 'dss-titles');
+    add(titles, 'small', 'dss-brand', 'DRIFTKINGS');
+    add(titles, 'b', 'dss-h1', 'SessionStats');
     var headPeriod = add(headText, 'small', 'dss-head-period', 'Current Session');
     var closeButton = button(head, 'dss-close', '×', onClose);
     closeButton.setAttribute('aria-label', 'Close SessionStats');
@@ -67,15 +65,11 @@ function mount(window, source) {
     button(confirm, 'dss-confirm-cancel', 'Cancel', cancelReset);
     button(confirm, 'dss-confirm-go', 'Reset session', confirmReset);
     var areaBar = add(panel, 'nav', 'dss-areas');
-    // Each tab carries a small glyph drawn with CSS boxes (no image and no font glyph). The button text stays the label.
+    // Each tab carries a navigation icon (a local PNG; the active tab swaps to the orange variant). The button text stays the label.
     var areaButtons = AREAS.map(function (item) {
         var node = button(areaBar, 'dss-area', item[1], function () { chooseArea(item[0]); });
-        var glyph = add(node, 'span', 'dss-glyph dss-glyph-' + item[0]);
-        glyph.setAttribute('aria-hidden', 'true');
-        add(glyph, 'i', 'dss-g1');
-        add(glyph, 'i', 'dss-g2');
-        add(glyph, 'i', 'dss-g3');
-        return {area: item[0], node: node};
+        var glyph = icon(node, 'nav-' + item[0], 'dss-glyph dss-glyph-' + item[0]);
+        return {area: item[0], node: node, glyph: glyph};
     });
     var toolbar = add(panel, 'div', 'dss-toolbar');
     toolbar.style.display = 'none';

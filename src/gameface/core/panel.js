@@ -49,6 +49,7 @@
         areaButtons.forEach(function (item) {
             var active = item.area === area || (item.area === 'vehicles' && area === 'vehicle');
             item.node.className = 'dss-area' + (active ? ' dss-pressed' : '');
+            item.glyph.className = 'dss-ico dss-ico-nav-' + item.area + (active ? '-active' : '') + ' dss-glyph dss-glyph-' + item.area;
         });
         resetButton.className = 'dss-reset' + (latest < 0 || resetDesire ? ' dss-off' : '');
         confirm.style.display = confirming ? 'flex' : 'none';

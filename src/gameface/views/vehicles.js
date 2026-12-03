@@ -18,6 +18,10 @@
             });
             nameButton.title = vehicleLabel(v, id);   // long names are clipped in the row; the full name stays reachable
             if (!v.name) { add(nameCell, 'span', 'dss-muted', ' metadata unavailable'); }
+            if (v.class && CLASS_CHIPS[v.class]) {   // class indicator: a short chip, the full class name on hover
+                add(nameCell, 'span', 'dss-class dss-class-' + v.class.replace(/[^A-Za-z]/g, ''), CLASS_CHIPS[v.class]).title =
+                    classLabel(v.class);
+            }
             cell(row, VEHICLE_COLUMNS[1], tierText(v.tier), 'dss-gold');
             cell(row, VEHICLE_COLUMNS[2], formatNumber(s.battles));
             paint(cell(row, VEHICLE_COLUMNS[3], formatPercent(s.win_rate)), classes.win_rate);

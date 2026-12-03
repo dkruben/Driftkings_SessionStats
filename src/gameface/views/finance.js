@@ -10,18 +10,20 @@
         {key: 'matched', label: 'Matched', width: 72, align: 'right'}
     ];
     var FINANCE_BATTLE_COLUMNS = [
-        {key: 'time', label: 'Time', width: 120, align: 'left'},
+        {key: 'time', label: 'Time', width: 116, align: 'left'},
         {key: 'vehicle', label: 'Vehicle', width: 128, align: 'left'},
         {key: 'gross', label: 'Gross', width: 72, align: 'right'},
-        {key: 'expenses', label: 'Expenses', width: 80, align: 'right'},
-        {key: 'net', label: 'Net', width: 80, align: 'right'},
+        {key: 'expenses', label: 'Expenses', width: 78, align: 'right'},
+        {key: 'net', label: 'Net', width: 76, align: 'right'},
         {key: 'reserve', label: 'Reserve', width: 72, align: 'right'},
-        {key: 'source', label: 'Source', width: 64, align: 'left'},
-        {key: 'status', label: 'Reconciliation', width: 104, align: 'left'}
+        {key: 'source', label: 'Source', width: 60, align: 'left'},
+        {key: 'status', label: 'Reconciliation', width: 112, align: 'left'}
     ];
     var RECONCILIATION_LABELS = {match: 'Match', mismatch: 'Mismatch', native_only: 'Native only',
         derived_only: 'Derived only', unavailable: 'Unavailable'};
     var EXPENSE_ROWS = [['ammunition', 'Ammunition'], ['repair', 'Repairs'], ['consumables', 'Consumables']];
+    var EXPENSE_ICONS = {ammunition: 'fin-ammunition', repair: 'fin-repairs', consumables: 'fin-consumables'};
+    var EXPENSE_SHARE_CLASS = {ammunition: 'dss-share-ammo', repair: 'dss-share-repair', consumables: 'dss-share-cons'};
 
     // Income and profit use the positive colour; expenses and losses use the negative colour; zero and
     // informational values stay neutral; unknown values use the unavailable colour.
@@ -48,18 +50,19 @@
     function financeHeadline(parent, s) {
         var matched = s.matched || {}, gross = s.gross || {}, net = s.net || {}, reserve = s.reserve || {};
         var row = add(parent, 'div', 'dss-row dss-stats dss-headline');
+        var netIcon = !finite(net.value) || net.value === 0 ? 'fin-credits' : net.value > 0 ? 'fin-profit' : 'fin-loss';
         var values = [
-            ['Gross income', creditText(gross.value), 'Gross on ' + ofText(gross.eligible_battles, s.battles) + ' battles', 'income', gross.value],
-            ['Expenses (matched)', creditText(matched.total_expenses), 'Matched battles: ' + ofText(matched.battles, s.battles), 'cost', matched.total_expenses],
-            ['Net profit or loss', creditText(net.value), 'Net on ' + ofText(net.eligible_battles, s.battles) + ' battles', 'signed', net.value],
-            ['Average net', creditText(s.average_net), 'Average over battles with a net value', 'signed', s.average_net]
+            ['Gross income', creditText(gross.value), 'Gross on ' + ofText(gross.eligible_battles, s.battles) + ' battles', 'income', gross.value, 'fin-credits'],
+            ['Expenses (matched)', creditText(matched.total_expenses), 'Matched battles: ' + ofText(matched.battles, s.battles), 'cost', matched.total_expenses, 'fin-expenses'],
+            ['Net profit or loss', creditText(net.value), 'Net on ' + ofText(net.eligible_battles, s.battles) + ' battles', 'signed', net.value, netIcon],
+            ['Average net', creditText(s.average_net), 'Average over battles with a net value', 'signed', s.average_net, 'fin-credits']
         ];
         values.forEach(function (item) {
             // The net card carries a green or red top accent only when its value is a real non-zero credit amount.
             var tone = item[3] === 'signed' && finite(item[4]) && item[4] !== 0 ?
                 (item[4] > 0 ? ' dss-stat-net-up' : ' dss-stat-net-down') : '';
-            var stat = add(row, 'div', 'dss-stat' + tone);
-            add(stat, 'span', 'dss-label', item[0]);
+            var stat = add(row, 'div', 'dss-stat dss-hero dss-fin-hero' + (item[0] === 'Net profit or loss' ? ' dss-fin-main' : '') + tone);
+            icon(add(stat, 'span', 'dss-label', item[0]), item[5]);
             var node = add(stat, 'span', 'dss-value', item[1]);
             financeTone(node, item[4], item[3]);
             stat.title = item[2];
@@ -70,15 +73,15 @@
         var net = s.net || {}, reserve = s.reserve || {}, row = add(parent, 'div', 'dss-row dss-stats');
         var hasNet = finite(net.eligible_battles) && net.eligible_battles > 0;
         var counts = [
-            ['Profitable', hasNet ? formatNumber(s.profitable_battles) : DASH, 'Battles with a positive net', 'income', hasNet ? s.profitable_battles : null],
-            ['Loss-making', hasNet ? formatNumber(s.loss_battles) : DASH, 'Battles with a negative net', 'cost', hasNet ? s.loss_battles : null],
-            ['Break-even', hasNet ? formatNumber(s.break_even_battles) : DASH, 'Battles with zero net', 'neutral', hasNet ? s.break_even_battles : null],
-            ['Reserve (not in net)', creditText(reserve.value), 'Informational reserve credits; never subtracted from net', 'neutral', reserve.value]
+            ['Profitable', hasNet ? formatNumber(s.profitable_battles) : DASH, 'Battles with a positive net', 'income', hasNet ? s.profitable_battles : null, 'fin-profit'],
+            ['Loss-making', hasNet ? formatNumber(s.loss_battles) : DASH, 'Battles with a negative net', 'cost', hasNet ? s.loss_battles : null, 'fin-loss'],
+            ['Break-even', hasNet ? formatNumber(s.break_even_battles) : DASH, 'Battles with zero net', 'neutral', hasNet ? s.break_even_battles : null, 'stat-draw'],
+            ['Reserve (not in net)', creditText(reserve.value), 'Informational reserve credits; never subtracted from net', 'neutral', reserve.value, 'fin-reserve']
         ];
         counts.forEach(function (item, index) {
             // The reserve card is visually separate: it is informational and never part of net.
             var stat = add(row, 'div', index === 3 ? 'dss-stat dss-stat-reserve' : 'dss-stat');
-            add(stat, 'span', 'dss-label', item[0]);
+            icon(add(stat, 'span', 'dss-label', item[0]), item[5]);
             var node = add(stat, 'span', 'dss-value', item[1]);
             financeTone(node, item[4], item[3]);
             stat.title = item[2];
@@ -90,7 +93,7 @@
         sectionTitle(parent, 'Coverage');
         if (finite(total) && total > 0 && finite(matched.battles)) {
             var line = add(parent, 'div', 'dss-coverage');
-            add(line, 'span', 'dss-coverage-text', 'Matched ' + ofText(matched.battles, total));
+            icon(add(line, 'span', 'dss-coverage-text', 'Matched ' + ofText(matched.battles, total)), 'fin-coverage');
             var track = add(line, 'span', 'dss-coverage-track'), fill = add(track, 'span', 'dss-coverage-fill');
             fill.style.width = Math.max(0, Math.min(100, 100 * matched.battles / total)).toFixed(1) + '%';
         }
@@ -109,6 +112,26 @@
                 formatNumber(sources.derived || 0));
         }
     }
+    // Distribution of the verified expenses: one bar split by category. It is drawn only when every category is known and
+    // covers the same battles, so the shares compare like with like; otherwise it says why it is not drawn.
+    function expenseDistribution(parent, expenses) {
+        var parts = [], base = null, comparable = true, any = false, sum = 0;
+        EXPENSE_ROWS.forEach(function (item) {
+            var metric = expenses[item[0]] || {};
+            if (!finite(metric.value)) { comparable = false; return; }
+            any = true;
+            if (base === null) { base = metric.eligible_battles; } else if (metric.eligible_battles !== base) { comparable = false; }
+            sum += metric.value;
+            parts.push({value: metric.value, className: EXPENSE_SHARE_CLASS[item[0]], label: item[1]});
+        });
+        if (!any || sum <= 0) { return; }
+        if (!comparable) { note(parent, 'Distribution not drawn: the categories are not all known on the same battles.'); return; }
+        shareBar(parent, parts);
+        var key = add(parent, 'div', 'dss-row dss-share-key');
+        parts.forEach(function (part) {
+            add(key, 'span', 'dss-share-item ' + part.className, part.label + ' ' + (100 * part.value / sum).toFixed(0) + '%');
+        });
+    }
     function financeExpenses(parent, s) {
         var expenses = s.expenses || {}, largest = 0, i;
         for (i = 0; i < EXPENSE_ROWS.length; i++) {
@@ -117,9 +140,10 @@
         }
         sectionTitle(parent, 'Expense breakdown');
         add(parent, 'p', 'dss-muted', 'Verified expenses only; bars are scaled to the largest.');
+        expenseDistribution(parent, expenses);
         EXPENSE_ROWS.forEach(function (item) {
             var metric = expenses[item[0]] || {}, row = add(parent, 'div', 'dss-row dss-expense');
-            add(row, 'span', 'dss-expense-label', item[1]);
+            icon(add(row, 'span', 'dss-expense-label', item[1]), EXPENSE_ICONS[item[0]]);
             var value = add(row, 'span', 'dss-expense-value', creditText(metric.value));
             financeTone(value, metric.value, 'cost');
             var track = add(row, 'span', 'dss-fin-track');
@@ -178,7 +202,7 @@
             financeTone(cell(row, FINANCE_BATTLE_COLUMNS[5], creditText(item.reserve)), item.reserve, 'neutral');
             cell(row, FINANCE_BATTLE_COLUMNS[6], item.net_source || DASH);
             var status = RECONCILIATION_LABELS[item.reconciliation] || DASH;
-            var statusNode = cell(row, FINANCE_BATTLE_COLUMNS[7], status);
+            var statusNode = cell(row, FINANCE_BATTLE_COLUMNS[7], status, 'dss-recon dss-recon-' + (item.reconciliation || 'unavailable'));
             if (item.reconciliation === 'mismatch' && palette && palette.interface && palette.interface.negative) {
                 statusNode.style.color = palette.interface.negative;   // both values kept; the disagreement is shown
             } else if (item.reconciliation === 'mismatch') {

@@ -5,6 +5,14 @@ Established history only. Packages are named `0.1.0-alpha.N[-suffix]`; older can
 
 ## Unreleased
 
+- Premium UI (Phase 14C): branded header and emblem, dark graphite surfaces with metallic orange accents, hero cards (battle
+  results, win-rate tick ring, WN8 card, WNX disabled), icons on every metric, expense distribution bar, class chips and result
+  icons in lists, empty-state emblem. 35 original PNG assets (`src/gameface/assets`, `docs/ASSETS.md`, generator
+  `tools/generate_gui_assets.py`), new fragments `components/icons.js`, `components/charts.js`, `styles/icons.css`,
+  `styles/theme.css`, builder image inventory. Gameface output pins updated deliberately; two harness assertions adjusted (brand mark
+  and win-rate meter became the emblem image and the ring) and 16 harness tests plus 8 Python tests added. Python, storage,
+  finance and rating code are unchanged. Not packaged or installed; awaiting owner visual approval.
+
 - Gameface source organisation (Phase 14B): `hangar.js` and `widget.css` are split into fragments under `src/gameface/{core,components,views,styles}`
   and assembled by `tools/build_wotmod.py` (`GAMEFACE_ASSEMBLY`, `assemble` command). The assembled runtime files are byte-identical
   to Phase 14A; the package build, the harness and the offline preview consume the same assembly. New
