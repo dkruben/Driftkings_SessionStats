@@ -1,0 +1,1358 @@
+'use strict';
+
+// Simulated Gameface tests: a minimal DOM and timer queue stand in for the client.
+// They do not prove native Gameface behaviour; that requires the manual runtime procedure.
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const SCRIPT = fs.readFileSync(path.join(__dirname,
+    '../src/gameface/hangar.js'), 'utf8');
+const URL_MODULE = 'data:text/javascript;base64,' + Buffer.from(SCRIPT).toString('base64');
+const MARKER = 'driftkings_sessionstats';
+const COLUMN = 'HangarScreen_userMissions_fixture';
+const INSTANCE = 'hangar#4';
+const ELLIPSIS = '…';
+
+class FakeElement {
+    constructor(env, tag) {
+        this.env = env;
+        this.tagName = tag.toUpperCase();
+        this.children = [];
+        this.parentNode = null;
+        this.style = {};
+        this.attributes = {};
+        this.listeners = {};
+        this.className = '';
+        this.textContent = '';
+        this.title = '';
+        this.box = null;
+    }
+    get firstChild() { return this.children[0] || null; }
+    appendChild(child) {
+        if (child.parentNode) { child.parentNode.removeChild(child); }
+        child.parentNode = this;
+        this.children.push(child);
+        if (this.env.resourceTags.indexOf(child.tagName) >= 0) { this.env.loadResource(child); }
+        return child;
+    }
+    removeChild(child) {
+        const index = this.children.indexOf(child);
+        if (index >= 0) { this.children.splice(index, 1); }
+        child.parentNode = null;
+        return child;
+    }
+    contains(node) {
+        for (let current = node; current; current = current.parentNode) {
+            if (current === this) { return true; }
+        }
+        return false;
+    }
+    setAttribute(name, value) { this.attributes[name] = String(value); }
+    getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
+    addEventListener(type, callback) { (this.listeners[type] = this.listeners[type] || []).push(callback); }
+    removeEventListener(type, callback) {
+        const list = this.listeners[type] || [];
+        const index = list.indexOf(callback);
+        if (index >= 0) { list.splice(index, 1); }
+    }
+    getBoundingClientRect() { return this.box || { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+}
+
+function box(left, top, width, height) {
+    return { left, top, width, height, right: left + width, bottom: top + height };
+}
+
+function matchesSimple(element, selector) {
+    let match = /^\[class\*="([^"]+)"\]$/.exec(selector);
+    if (match) { return element.className.indexOf(match[1]) >= 0; }
+    match = /^\.([\w-]+)$/.exec(selector);
+    if (match) { return element.className.split(' ').indexOf(match[1]) >= 0; }
+    throw new Error('unsupported selector: ' + selector);
+}
+
+function queryAll(root, selector) {
+    const simples = selector.split(',').map(part => part.trim()), found = [];
+    (function walk(node) {
+        node.children.forEach(child => {
+            if (simples.some(simple => matchesSimple(child, simple))) { found.push(child); }
+            walk(child);
+        });
+    })(root);
+    return found;
+}
+
+function createEnv() {
+    const timers = [];
+    let clock = 0, nextId = 1;
+    const env = { timers, failing: [], resourceTags: ['LINK', 'SCRIPT'], logs: [], rootFontSize: '16px' };
+    env.setTimeout = (callback, delay) => {
+        const id = nextId++;
+        timers.push({ id, due: clock + (delay || 0), callback });
+        return id;
+    };
+    env.clearTimeout = id => {
+        const index = timers.findIndex(timer => timer.id === id);
+        if (index >= 0) { timers.splice(index, 1); }
+    };
+    env.advance = ms => {
+        const target = clock + ms;
+        for (;;) {
+            let next = null;
+            timers.forEach(timer => {
+                if (timer.due <= target && (!next || timer.due < next.due ||
+                        (timer.due === next.due && timer.id < next.id))) { next = timer; }
+            });
+            if (!next) { break; }
+            timers.splice(timers.indexOf(next), 1);
+            clock = next.due;
+            next.callback();
+        }
+        clock = target;
+    };
+    env.loadResource = node => env.setTimeout(() => {
+        const handler = env.failing.indexOf(node.tagName) >= 0 ? node.onerror : node.onload;
+        if (handler) { handler(); }
+    }, 0);
+
+    const documentTarget = new FakeElement(env, 'document');
+    const windowTarget = new FakeElement(env, 'window');
+    const doc = {
+        head: new FakeElement(env, 'head'),
+        body: new FakeElement(env, 'body'),
+        documentElement: new FakeElement(env, 'html')
+    };
+    doc.createElement = tag => new FakeElement(env, tag);
+    doc.querySelector = selector => queryAll(doc.body, selector)[0] || null;
+    doc.querySelectorAll = selector => queryAll(doc.body, selector);
+    doc.addEventListener = (type, callback) => documentTarget.addEventListener(type, callback);
+    doc.removeEventListener = (type, callback) => documentTarget.removeEventListener(type, callback);
+    env.document = doc;
+    env.listeners = { window: windowTarget, document: documentTarget };
+    env.window = {
+        document: doc, innerWidth: 1920, innerHeight: 1080,
+        console: { warn() {}, log(message) { env.logs.push(message); } },
+        setTimeout: env.setTimeout, clearTimeout: env.clearTimeout,
+        addEventListener: (type, callback) => windowTarget.addEventListener(type, callback),
+        removeEventListener: (type, callback) => windowTarget.removeEventListener(type, callback),
+        getComputedStyle(element) {
+            const style = element.style;
+            return {
+                display: style.display || 'block', visibility: style.visibility || 'visible',
+                opacity: style.opacity || '1', fontSize: element === doc.documentElement ? env.rootFontSize : ''
+            };
+        }
+    };
+    return env;
+}
+
+function addColumn(env, members, width) {
+    const column = env.document.createElement('div');
+    column.className = COLUMN;
+    column.box = box(1500, 200, width, 600);
+    env.document.body.appendChild(column);
+    members.forEach(rect => {
+        const member = env.document.createElement('div');
+        member.box = rect;
+        column.appendChild(member);
+    });
+    return column;
+}
+
+function addMarks(env, rect) {
+    const marks = env.document.createElement('div');
+    marks.className = 'dk-moe';
+    marks.box = rect;
+    env.document.body.appendChild(marks);
+    return marks;
+}
+
+async function mount(options) {
+    const settings = options || {};
+    const env = createEnv();
+    const doc = env.document;
+    const state = { instance: INSTANCE };
+    const calls = [];
+    let snapshot = { present: true, resId: 1, payload: null, ack: null };
+    let watcher = null, disposals = 0;
+    const source = {
+        command(name, argument) {
+            calls.push({ name, argument });
+            if (name === 'onReady') {
+                snapshot = Object.assign({}, snapshot, {
+                    ack: JSON.stringify({ v: 1, ack: 'onReady', component: MARKER, instance_id: state.instance })
+                });
+            }
+            return true;
+        },
+        watch(callback) { watcher = callback; callback(snapshot); },
+        read() { return snapshot; },
+        dispose() { disposals += 1; }
+    };
+    if (settings.dgi !== false) {
+        env.window.DGI = { engineModel: { createModelSource() { return source; } } };
+    } else {
+        env.failing.push('SCRIPT');
+    }
+    if (settings.setup) { settings.setup(env); }
+    global.window = env.window;
+    const { default: plugin } = await import(URL_MODULE);
+    const lifecycle = await plugin.plugin();
+    const starting = lifecycle.init();
+    env.advance(0);
+    await starting;
+
+    const part = name => doc.querySelector('.' + name);
+    const requests = () => calls.filter(call => call.name === 'onRequest')
+        .map(call => JSON.parse(call.argument.request));
+    const push = (type, data) => {
+        snapshot = Object.assign({}, snapshot, { payload: JSON.stringify({ v: 1, type, data }) });
+        watcher(snapshot);
+    };
+    return {
+        env, doc, calls, lifecycle, requests, part, push,
+        disposals: () => disposals,
+        status: () => part('dss-status').textContent,
+        rating: () => part('dss-rating').textContent,
+        label: () => part('dss-rating-label'),
+        root: () => doc.querySelector('.dss-widget'),
+        invalidate(revision, available) {
+            push('sessionstats.invalidate', { instance_id: state.instance, revision: String(revision),
+                account_available: available !== false });
+        },
+        respond(request, value, ok, instance) {
+            push('hangar.response', { instance_id: instance || state.instance, request_id: request.request_id,
+                ok: ok !== false, value: value });
+        },
+        click(name) {
+            (part(name).listeners.click || []).slice().forEach(callback => callback({ stopPropagation() {} }));
+        },
+        changeInstance(id, resId) {
+            state.instance = id;
+            snapshot = Object.assign({}, snapshot, { resId });
+            watcher(snapshot);
+        }
+    };
+}
+
+function summary(battles, winRate, wn8) {
+    return { battles, win_rate: winRate, wn8 };
+}
+
+function card(overrides) {
+    return Object.assign({
+        revision: '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1699990000, generated_at: 1699990000 },
+        summary: summary(4, 25, { value: 1694.96, eligible_battles: 4, total_battles: 4, coverage: 1 }),
+        ratings: { wn8: 'available', wnx: 'assistance_unavailable' },
+        periods: ['current', '6h', '24h', '7d']
+    }, overrides);
+}
+
+const tests = [];
+function test(name, body) { tests.push({ name, body }); }
+
+test('initial state is loading and requests the current card after the handshake', async () => {
+    const h = await mount();
+    assert.equal(h.status(), 'Loading' + ELLIPSIS);
+    assert.equal(h.rating(), '—');
+    assert.deepEqual(h.calls.map(call => call.name), ['onReady', 'onRequest']);
+    const [request] = h.requests();
+    assert.equal(request.operation, 'card');
+    assert.equal(request.instance_id, INSTANCE);
+    assert.deepEqual(request.args, { period: 'current' });
+    assert.match(request.request_id, /^card-\d+$/);
+});
+
+test('valid card response renders battles, win rate and rounded WN8', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 300) });
+    h.respond(h.requests()[0], card());
+    assert.equal(h.status(), '4 battles · 25.0% WR');
+    assert.equal(h.rating(), '1695');
+    assert.equal(h.label().textContent, 'WN8*');
+    assert.equal(h.label().title, '');
+    h.env.advance(0);
+    assert.equal(h.env.timers.length, 0, 'no pending timer after a settled response and layout');
+    assert.equal(h.root().style.display, 'flex');
+});
+
+test('empty current session shows no battles and no invented values', async () => {
+    const h = await mount();
+    h.respond(h.requests()[0], card({ summary: summary(0, null, { value: null, eligible_battles: 0,
+        total_battles: 0, coverage: null }) }));
+    assert.equal(h.status(), 'No battles this session');
+    assert.equal(h.rating(), '—');
+});
+
+test('missing ratings keep WN8 unavailable', async () => {
+    const h = await mount();
+    h.respond(h.requests()[0], card({ summary: summary(4, 25, { value: null, eligible_battles: 0,
+        total_battles: 4, coverage: 0 }) }));
+    assert.equal(h.status(), '4 battles · 25.0% WR');
+    assert.equal(h.rating(), '—');
+    assert.equal(h.label().title, 'WN8 unavailable');
+});
+
+test('partial WN8 coverage shows eligible over total battles', async () => {
+    const h = await mount();
+    h.respond(h.requests()[0], card({ summary: summary(4, 25, { value: 1500.4, eligible_battles: 3,
+        total_battles: 4, coverage: 0.75 }) }));
+    assert.equal(h.rating(), '1500');
+    assert.equal(h.label().textContent, 'WN8* 3/4');
+});
+
+test('error response shows a recoverable state and retry sends exactly one new request', async () => {
+    const h = await mount();
+    h.respond(h.requests()[0], null, false);
+    assert.equal(h.status(), 'Data unavailable');
+    assert.equal(h.part('dss-retry').style.display, 'block');
+    assert.equal(h.requests().length, 1, 'no automatic polling after a failure');
+    h.click('dss-retry');
+    assert.equal(h.status(), 'Loading' + ELLIPSIS);
+    assert.equal(h.requests().length, 2);
+});
+
+test('timeout shows a recoverable error and a late response is ignored', async () => {
+    const h = await mount();
+    const request = h.requests()[0];
+    h.env.advance(4000);
+    assert.equal(h.status(), 'Data unavailable');
+    assert.equal(h.requests().length, 1);
+    h.respond(request, card());
+    assert.equal(h.status(), 'Data unavailable');
+});
+
+test('invalidation after a commit requests refreshed data and renders the new revision', async () => {
+    const h = await mount();
+    h.respond(h.requests()[0], card());
+    h.invalidate(2);
+    const requests = h.requests();
+    assert.equal(requests.length, 2);
+    assert.notEqual(requests[0].request_id, requests[1].request_id);
+    h.respond(requests[1], card({ revision: '2', summary: summary(5, 40, { value: 1500, eligible_battles: 5,
+        total_battles: 5, coverage: 1 }) }));
+    assert.equal(h.status(), '5 battles · 40.0% WR');
+    assert.equal(h.rating(), '1500');
+});
+
+test('invalidations during a pending request coalesce and stale responses are rejected', async () => {
+    const h = await mount();
+    h.invalidate(2);
+    h.invalidate(3);
+    h.invalidate(2);
+    assert.equal(h.requests().length, 1, 'no second request while one is pending');
+    h.respond(h.requests()[0], card({ revision: '1' }));
+    assert.equal(h.requests().length, 2, 'latest revision is requested once the pending one settles');
+    assert.equal(h.status(), 'Loading' + ELLIPSIS);
+    h.respond(h.requests()[1], card({ revision: '2' }));
+    assert.equal(h.requests().length, 3, 'a response older than revision 3 is superseded');
+    assert.equal(h.status(), 'Loading' + ELLIPSIS);
+    h.respond(h.requests()[2], card({ revision: '3', summary: summary(6, 50, null) }));
+    assert.equal(h.status(), '6 battles · 50.0% WR');
+    assert.equal(h.requests().length, 3);
+});
+
+test('invalidation from another account hides the widget without requesting data', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 300) });
+    h.env.advance(0);
+    assert.equal(h.root().style.display, 'flex');
+    h.invalidate(2, false);
+    assert.equal(h.root().style.display, 'none');
+    assert.equal(h.requests().length, 1);
+});
+
+test('instance recreation performs a new handshake and ignores responses from the old instance', async () => {
+    const h = await mount();
+    const oldRequest = h.requests()[0];
+    h.changeInstance('hangar#9', 2);
+    assert.deepEqual(h.calls.map(call => call.name), ['onReady', 'onRequest', 'onReady', 'onRequest']);
+    const fresh = h.requests()[1];
+    assert.equal(fresh.instance_id, 'hangar#9');
+    h.respond(oldRequest, card(), true, INSTANCE);
+    assert.equal(h.status(), 'Loading' + ELLIPSIS);
+    h.respond(fresh, card());
+    assert.equal(h.status(), '4 battles · 25.0% WR');
+});
+
+test('disposal removes DOM, listeners, timers and subscriptions and blocks later callbacks', async () => {
+    const h = await mount();
+    const retry = h.part('dss-retry');
+    assert.equal(retry.listeners.click.length, 1);
+    assert.equal(h.env.listeners.window.listeners.resize.length, 1);
+    await h.lifecycle.destroy();
+    assert.equal(h.root(), null);
+    assert.equal(retry.listeners.click.length, 0);
+    assert.equal(h.env.listeners.window.listeners.resize.length, 0);
+    assert.equal(h.env.listeners.document.listeners.transitionend.length, 0);
+    assert.equal(h.env.timers.length, 0);
+    assert.equal(h.disposals(), 1);
+    const count = h.calls.length;
+    h.invalidate(9);
+    assert.equal(h.calls.length, count);
+});
+
+test('recreated view after disposal mounts exactly one widget', async () => {
+    const first = await mount();
+    await first.lifecycle.destroy();
+    const second = await mount();
+    assert.equal(second.doc.body.children.filter(node => node.className === 'dss-widget').length, 1);
+});
+
+test('widget sits below the native mission column when no Marks on Gun is present', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300) });
+    h.env.advance(0);
+    assert.equal(h.root().style.display, 'flex');
+    assert.equal(h.root().style.top, '508px');
+    assert.equal(h.root().style.left, '1500px');
+    assert.equal(h.root().style.width, '300px');
+});
+
+test('widget stacks below a visible Marks on Gun card and returns when it is hidden', async () => {
+    let marks = null;
+    const h = await mount({ setup: env => {
+        addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300);
+        marks = addMarks(env, box(1500, 510, 300, 64));
+    } });
+    h.env.advance(0);
+    assert.equal(h.root().style.top, '582px');
+    marks.style.display = 'none';
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(h.root().style.top, '508px');
+});
+
+test('insufficient width or a missing native column hides the widget', async () => {
+    const narrow = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 200) });
+    narrow.env.advance(0);
+    assert.equal(narrow.root().style.display, 'none');
+    const missing = await mount();
+    missing.env.advance(0);
+    assert.equal(missing.root().style.display, 'none');
+});
+
+test('absent DGI leaves no widget and no stylesheet while the backend remains untouched', async () => {
+    const h = await mount({ dgi: false });
+    assert.equal(h.root(), null);
+    assert.equal(h.doc.head.children.length, 0);
+    assert.deepEqual(h.calls, []);
+});
+
+test('initial mount without an anchor is hidden with a reason, then recovers when the anchor appears', async () => {
+    const h = await mount();
+    h.env.advance(0);
+    assert.equal(h.root().style.display, 'none');
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'anchor_missing');
+    assert.equal(h.env.timers.length, 2, 'one bounded retry plus the card request timeout are pending');
+    addColumn(h.env, [box(1500, 200, 300, 200)], 300);
+    h.env.advance(250);
+    assert.equal(h.root().style.display, 'flex');
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'placed');
+});
+
+test('an anchor with zero width recovers once the native layout settles', async () => {
+    let column = null;
+    const h = await mount({ setup: env => { column = addColumn(env, [box(1500, 200, 300, 200)], 0); } });
+    h.env.advance(0);
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'anchor_not_visible');
+    column.box = box(1500, 200, 300, 600);
+    h.env.advance(250);
+    assert.equal(h.root().style.display, 'flex');
+});
+
+test('temporarily hidden native members hide the widget and it returns when they are shown', async () => {
+    let members = [];
+    const h = await mount({ setup: env => {
+        const column = addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300);
+        members = column.children;
+        members.forEach(member => { member.style.opacity = '0'; });
+    } });
+    h.env.advance(0);
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'anchor_not_visible');
+    members.forEach(member => { member.style.opacity = '1'; });
+    h.env.advance(250);
+    assert.equal(h.root().style.top, '508px');
+});
+
+test('vertical space is measured against the viewport height (exact fit accepted, one unit short rejected)', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300) });
+    h.env.window.innerHeight = 572;
+    h.env.advance(0);
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(h.root().style.display, 'flex');
+    h.env.window.innerHeight = 571;
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'height_insufficient');
+    assert.equal(h.root().style.display, 'none');
+});
+
+test('UI scale: a larger root font size raises the minimum width proportionally', async () => {
+    const h = await mount({ setup: env => { env.rootFontSize = '24px'; addColumn(env, [box(1500, 200, 300, 200)], 300); } });
+    h.env.advance(0);
+    // unit 24 / 16 = 1.5, so the minimum width is 307.5 and the 300-wide column is too narrow.
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'width_insufficient');
+    assert.equal(h.root().style.display, 'none');
+});
+
+test('width threshold boundary: exactly the minimum width is accepted, just below is rejected', async () => {
+    const exact = await mount({ setup: env => addColumn(env, [box(1500, 200, 205, 200)], 205) });
+    exact.env.advance(0);
+    assert.equal(exact.root().getAttribute('data-dss-reason'), 'placed');
+    const below = await mount({ setup: env => addColumn(env, [box(1500, 200, 204.9, 200)], 204.9) });
+    below.env.advance(0);
+    assert.equal(below.root().getAttribute('data-dss-reason'), 'width_insufficient');
+});
+
+test('the visibility reason is logged once per change and the retry budget is bounded', async () => {
+    const h = await mount();
+    h.env.advance(0);
+    for (let i = 0; i < 50; i++) { h.env.advance(250); }
+    const lines = h.env.logs.filter(line => line.indexOf('visibility=anchor_missing') >= 0);
+    assert.equal(lines.length, 1, 'no log spam while the reason is unchanged');
+    assert.equal(h.env.timers.length, 0, 'retries stop after the bounded budget');
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'anchor_missing');
+});
+
+test('disposal cancels a pending anchor retry', async () => {
+    const h = await mount();
+    h.env.advance(0);
+    assert.equal(h.env.timers.length, 2, 'retry and request timeout');
+    await h.lifecycle.destroy();
+    assert.equal(h.env.timers.length, 0);
+});
+
+test('an empty Current Session does not hide a placed widget; account unavailability is a separate reason', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 300) });
+    h.env.advance(0);
+    h.respond(h.requests()[0], card({ summary: summary(0, null, { value: null, eligible_battles: 0,
+        total_battles: 0, coverage: null }) }));
+    h.env.advance(0);
+    assert.equal(h.root().style.display, 'flex');
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'placed');
+    h.invalidate(5, false);
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'account_unavailable');
+    assert.equal(h.root().style.display, 'none');
+});
+
+test('a rejected card response is logged with its reason and does not hide a placed widget', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 300) });
+    h.env.advance(0);
+    h.respond(h.requests()[0], { summary: {} }, true);
+    assert.ok(h.env.logs.some(line => line.indexOf('card rejected reason=invalid_response') >= 0));
+    assert.equal(h.root().getAttribute('data-dss-reason'), 'placed');
+});
+
+// ---- Phase 4D: floating panel (simulated DOM; not Gameface measurements) ----------------------
+function clickNode(node) {
+    (node.listeners.click || []).slice().forEach(callback => callback({ stopPropagation() {} }));
+}
+function nodesWith(h, cls) { return queryAll(h.doc.body, '.' + cls); }
+function nodeByText(h, cls, text) {
+    const found = nodesWith(h, cls).filter(node => node.textContent === text);
+    assert.ok(found.length > 0, 'no ' + cls + ' with text ' + text);
+    return found[0];
+}
+function textOf(node) {
+    let out = node.textContent || '';
+    node.children.forEach(child => { out += ' ' + textOf(child); });
+    return out;
+}
+function panelOf(h) { return h.doc.querySelector('.dss-panel'); }
+function content(h) { return h.doc.querySelector('.dss-content'); }
+function last(h) { const all = h.requests(); return all[all.length - 1]; }
+function operations(h) { return h.requests().map(request => request.operation); }
+
+function addColumnAt(env, left, width, members) {
+    const column = env.document.createElement('div');
+    column.className = COLUMN;
+    column.box = box(left, 200, width, 600);
+    env.document.body.appendChild(column);
+    members.forEach(rect => {
+        const member = env.document.createElement('div');
+        member.box = rect;
+        column.appendChild(member);
+    });
+    return column;
+}
+
+async function openHarness(setup) {
+    const h = await mount({ setup: setup || (env => addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300)) });
+    h.env.advance(0);
+    h.respond(h.requests()[0], card());
+    h.env.advance(0);
+    return h;
+}
+
+function overviewValue(summary, revision) {
+    return { revision: revision || '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1699990000, generated_at: 1699990000 }, summary };
+}
+function pageValue(items, total, offset, nextOffset, revision) {
+    return { revision: revision || '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1699990000, generated_at: 1699990000 },
+        page: { total, offset, next_offset: nextOffset, items } };
+}
+function vehicleItem(id, name, battles) {
+    return { vehicle: { vehicle_id: id, name, tier: 3, class: 'lightTank', nation: 'ussr' },
+        summary: { battles, win_rate: 50, average_damage_dealt: 1000, damage_ratio: 1.1,
+            wn8: { value: 1500, eligible_battles: battles, total_battles: battles }, wnx: { value: null },
+            average_base_xp: 500 } };
+}
+const FULL_SUMMARY = { battles: 4, victories: 1, draws: 0, defeats: 3, win_rate: 25,
+    damage_dealt: 3070, damage_received: 1640, average_damage_dealt: 768, damage_ratio: 1.87,
+    assistance_total: 800, combined_damage: 3870, kills: 3, average_kills: 0.75, kill_death_ratio: 0.75,
+    survival_rate: 0, spotted: 2, average_spotted: 0.5, base_xp: 1380, average_base_xp: 345,
+    hit_rate: 50, penetration_rate: 75,
+    wn8: { value: 1694.96, eligible_battles: 4, total_battles: 4, coverage: 1 }, wnx: { value: null } };
+
+test('widget click opens the panel to the left of the card; the close control hides it', async () => {
+    const h = await openHarness();
+    assert.equal(panelOf(h).style.display, 'none');
+    clickNode(h.part('dss-widget'));
+    const panel = panelOf(h);
+    assert.equal(panel.style.display, 'flex');
+    assert.equal(panel.style.width, '760px');
+    assert.equal(panel.style.left, '732px', 'right edge sits 8 units left of the card');
+    assert.equal(h.part('dss-widget').getAttribute('aria-expanded'), 'true');
+    assert.equal(last(h).operation, 'overview');
+    assert.deepEqual(last(h).args, { period: 'current' });
+    clickNode(h.part('dss-close'));
+    assert.equal(panelOf(h).style.display, 'none');
+});
+
+test('overview renders Python values and keeps unavailable values as unavailable', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('3 070') >= 0, 'total damage dealt');
+    assert.ok(text.indexOf('25.0%') >= 0, 'win rate');
+    assert.ok(text.indexOf('WNX unavailable') >= 0 || text.indexOf('—') >= 0);
+    assert.ok(text.indexOf('WN8* covers 4/4 battles') < 0, 'coverage no longer repeated in the overview');
+    assert.ok(textOf(h.doc.querySelector('.dss-footer')).indexOf('WN8* 4/4 battles') >= 0, 'one coverage indicator, in the footer');
+});
+
+test('an empty period shows the empty message and dashes, never zeros', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue({ battles: 0, victories: 0, draws: 0, defeats: 0, win_rate: null,
+        wn8: { value: null, eligible_battles: 0, total_battles: 0, coverage: null }, wnx: { value: null } }));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('No battles in this period.') >= 0);
+    assert.ok(text.indexOf('0.0%') < 0, 'a null win rate is not shown as zero');
+});
+
+test('tab navigation requests vehicles, then history, and renders history with string arena identifiers', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    assert.equal(last(h).operation, 'vehicles');
+    assert.deepEqual(last(h).args, { period: 'current', offset: 0, limit: 8, sort: 'battles', descending: true });
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2)], 1, 0, null));
+    assert.ok(textOf(content(h)).indexOf('BT-5') >= 0);
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    assert.equal(last(h).operation, 'history_page');
+    h.respond(last(h), pageValue([{ arena_id: '2316573449927845100', vehicle_id: '23041',
+        battle_started_at: 1796007148, map_name: 'Ruinberg', result: 'victory', damage_dealt: 1255,
+        assistance_total: 0, kills: 1, base_xp: 101, wn8: { value: 3000 }, wnx: { value: null },
+        vehicle: { name: 'BT-5' } }], 1, 0, null));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('Victory') >= 0 && text.indexOf('Ruinberg') >= 0);
+});
+
+test('rapid navigation sends only the newest wanted query', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    assert.deepEqual(operations(h), ['card', 'overview'], 'one request in flight at a time');
+    h.respond(h.requests()[1], overviewValue(FULL_SUMMARY));
+    assert.deepEqual(operations(h), ['card', 'overview', 'history_page'], 'the obsolete vehicles query is never sent');
+});
+
+test('a late response to a timed-out panel request is ignored and retry sends a new request', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    const first = last(h);
+    h.env.advance(4000);
+    assert.ok(textOf(content(h)).indexOf('Request failed') >= 0);
+    h.respond(first, overviewValue(FULL_SUMMARY));
+    assert.ok(textOf(content(h)).indexOf('3 070') < 0, 'late response not rendered');
+    clickNode(h.doc.querySelector('.dss-retry-action'));
+    assert.equal(h.requests().length, 3);
+    assert.equal(last(h).operation, 'overview');
+});
+
+test('search is debounced and sends the trimmed search argument', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([], 0, 0, null));
+    const input = h.doc.querySelector('.dss-search');
+    input.value = '  lei ';
+    input.listeners.input.forEach(callback => callback({}));
+    h.env.advance(100);
+    assert.equal(last(h).operation, 'vehicles', 'no search request during the debounce');
+    const before = h.requests().length;
+    h.env.advance(300);
+    assert.equal(h.requests().length, before + 1);
+    assert.equal(last(h).args.search, 'lei');
+    assert.equal(last(h).args.offset, 0);
+});
+
+test('tier and class filters are sent to Python', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([], 0, 0, null));
+    clickNode(nodeByText(h, 'dss-filter', 'Tier: All'));
+    assert.equal(last(h).args.tier, 1);
+    h.respond(last(h), pageValue([], 0, 0, null));
+    clickNode(nodeByText(h, 'dss-filter', 'Class: All'));
+    assert.equal(last(h).args.vehicle_class, 'lightTank');
+    assert.equal(last(h).args.tier, 1);
+});
+
+test('sorting toggles direction for the same column and is requested from Python', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2)], 1, 0, null));
+    clickNode(nodeByText(h, 'dss-sort', 'Battles v'));
+    assert.equal(last(h).args.sort, 'battles');
+    assert.equal(last(h).args.descending, false);
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2)], 1, 0, null));
+    clickNode(nodeByText(h, 'dss-sort', 'WR'));
+    assert.equal(last(h).args.sort, 'win_rate');
+    assert.equal(last(h).args.descending, true);
+});
+
+test('pagination passes the page revision; a stale page restarts at the first page', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('1', 'A', 1)], 12, 0, 8, '1'));
+    clickNode(nodeByText(h, 'dss-page', 'Next'));
+    assert.equal(last(h).args.offset, 8);
+    assert.equal(last(h).args.revision, '1');
+    h.respond(last(h), { ok: false, error: 'stale_revision' });
+    assert.equal(last(h).args.offset, 0);
+    assert.equal(last(h).args.revision, undefined);
+});
+
+test('vehicle details request the vehicle and show missing metadata gracefully', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2)], 1, 0, null));
+    clickNode(nodeByText(h, 'dss-vehicle', 'BT-5'));
+    assert.equal(last(h).operation, 'vehicle');
+    assert.equal(last(h).args.vehicle_id, '23041');
+    h.respond(last(h), { revision: '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1, generated_at: 1 },
+        vehicle: { vehicle_id: '23041', name: null, tier: null, class: null, nation: null },
+        summary: { battles: 2, victories: 1, draws: 0, defeats: 1, win_rate: 50,
+            wn8: { value: null, eligible_battles: 0, total_battles: 2 }, wnx: { value: null } } });
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('Vehicle 23041') >= 0);
+    assert.ok(text.indexOf('metadata unavailable') >= 0);
+    clickNode(nodeByText(h, 'dss-back', 'Back to vehicles'));
+    assert.equal(last(h).operation, 'vehicles');
+});
+
+test('reset requires explicit confirmation and retries reuse the same request id', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const count = h.requests().length;
+    clickNode(nodeByText(h, 'dss-reset', 'Reset current session'));
+    assert.equal(h.requests().length, count, 'no reset without confirmation');
+    assert.equal(h.doc.querySelector('.dss-confirm').style.display, 'flex');
+    clickNode(nodeByText(h, 'dss-confirm-cancel', 'Cancel'));
+    assert.equal(h.doc.querySelector('.dss-confirm').style.display, 'none');
+    clickNode(nodeByText(h, 'dss-reset', 'Reset current session'));
+    clickNode(nodeByText(h, 'dss-confirm-go', 'Reset session'));
+    const sent = last(h);
+    assert.equal(sent.operation, 'reset');
+    assert.equal(sent.args.confirmed, true);
+    assert.equal(sent.args.revision, '1');
+    assert.ok(/^reset-/.test(sent.args.request_id));
+    h.env.advance(4000);
+    assert.ok(h.doc.querySelector('.dss-notice') !== null);
+    clickNode(nodeByText(h, 'dss-retry-action', 'Retry reset'));
+    assert.equal(last(h).operation, 'reset');
+    assert.equal(last(h).args.request_id, sent.args.request_id, 'same id on retry');
+});
+
+test('a successful reset refreshes the panel and then the card', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-reset', 'Reset current session'));
+    clickNode(nodeByText(h, 'dss-confirm-go', 'Reset session'));
+    h.respond(last(h), { revision: '2', as_of: 1700000001,
+        session: { type: 'current', started_at: 1700000001, generated_at: 1700000001 } });
+    assert.equal(last(h).operation, 'overview');
+    h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { battles: 0 }), '2'));
+    assert.equal(last(h).operation, 'card');
+});
+
+test('an invalidation while the panel is open refetches the panel first, then the card', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const count = h.requests().length;
+    h.invalidate(5);
+    assert.equal(h.requests().length, count + 1);
+    assert.equal(last(h).operation, 'overview');
+    h.respond(last(h), overviewValue(FULL_SUMMARY, '5'));
+    assert.equal(last(h).operation, 'card');
+});
+
+test('disposal removes the panel and cancels pending work', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    await h.lifecycle.destroy();
+    assert.equal(h.doc.querySelector('.dss-panel'), null);
+    assert.equal(h.env.timers.length, 0);
+    const count = h.calls.length;
+    h.invalidate(9);
+    assert.equal(h.calls.length, count);
+});
+
+test('a card too close to the left edge keeps the panel closed with an explicit reason', async () => {
+    const h = await openHarness(env => addColumnAt(env, 400, 300, [box(400, 200, 300, 200)]));
+    clickNode(h.part('dss-widget'));
+    assert.equal(panelOf(h).style.display, 'none');
+    assert.equal(panelOf(h).getAttribute('data-dss-panel'), 'space_insufficient');
+});
+
+test('Marks on Gun coexistence: the panel stays left of the card and clear of the Marks card', async () => {
+    let marks = null;
+    const h = await openHarness(env => {
+        addColumn(env, [box(1500, 200, 300, 200), box(1500, 400, 300, 100)], 300);
+        marks = addMarks(env, box(1500, 510, 300, 64));
+    });
+    clickNode(h.part('dss-widget'));
+    const panel = panelOf(h);
+    const panelRight = parseFloat(panel.style.left) + parseFloat(panel.style.width);
+    assert.ok(panelRight < 1500, 'no horizontal overlap with the card column');
+    assert.equal(h.part('dss-widget').style.top, '582px');
+    assert.ok(marks.box.left >= panelRight);
+});
+
+test('viewport resize recalculates the panel height within the viewport', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.env.window.innerHeight = 600;
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(panelOf(h).style.display, 'none', 'too little height: hidden, not squeezed');
+    assert.equal(panelOf(h).getAttribute('data-dss-panel'), 'height_insufficient');
+    h.env.window.innerHeight = 1000;
+    h.env.listeners.window.listeners.resize.forEach(callback => callback());
+    h.env.advance(0);
+    assert.equal(panelOf(h).style.height, '480px', 'bounded height, never larger than the viewport allows');
+    assert.equal(panelOf(h).style.display, 'flex');
+});
+
+test('the history empty state is explicit', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    h.respond(last(h), pageValue([], 0, 0, null));
+    assert.ok(textOf(content(h)).indexOf('No battles in this period.') >= 0);
+});
+
+// ---- Phase 4E: layout regression (static checks on the shipped CSS and renderer; not Gameface measurements)
+function panelCss() {
+    const css = fs.readFileSync(path.join(__dirname,
+        '../src/gameface/widget.css'), 'utf8');
+    return css.slice(css.indexOf('.dss-panel {'));
+}
+function ruleBody(css, selector) {
+    const start = css.indexOf(selector);
+    assert.ok(start >= 0, 'missing rule ' + selector);
+    return css.slice(start, css.indexOf('}', start));
+}
+test('layout: the panel uses rem only, so em padding cannot compound inside sized controls', async () => {
+    const css = panelCss();
+    const offenders = css.match(/[0-9.]+em/g) || [];
+    assert.deepEqual(offenders, [], 'em units found in the panel section');
+});
+test('layout: session and tab controls have explicit single-line heights and a nowrap row', async () => {
+    const css = panelCss();
+    const control = ruleBody(css, '.dss-period, .dss-area, .dss-reset');
+    assert.ok(/height: 22rem/.test(control) && /white-space: nowrap/.test(control));
+    const row = ruleBody(css, '.dss-periods, .dss-areas, .dss-toolbar {');
+    assert.ok(/flex-wrap: nowrap/.test(row));
+});
+test('layout: the panel is a flex column; only the content region scrolls; no inline font-size', async () => {
+    const css = panelCss();
+    assert.ok(/flex-direction: column/.test(ruleBody(css, '.dss-panel {')));
+    const scroll = ruleBody(css, '.dss-content {');
+    assert.ok(/overflow-y: auto/.test(scroll) && /min-height: 0/.test(scroll) && /flex: 1 1 auto/.test(scroll));
+    const script = fs.readFileSync(path.join(__dirname,
+        '../src/gameface/hangar.js'), 'utf8');
+    assert.ok(script.indexOf('panel.style.fontSize') < 0, 'renderer must not set panel font size');
+    assert.ok(script.indexOf("panel.style.display = 'flex'") >= 0);
+    assert.ok(script.indexOf('<table') < 0 && script.indexOf("'table'") < 0, 'no HTML table layout');
+});
+
+
+function countTag(node, tag) {
+    let total = node.tagName === tag ? 1 : 0;
+    node.children.forEach(child => { total += countTag(child, tag); });
+    return total;
+}
+
+// ---- Phase 4E: native layout reconstruction. Simulated DOM checks; NOT Gameface measurements.
+test('shared columns: each vehicle header cell and its row cells use the same width and count', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2), vehicleItem('7', 'Leopard 1', 3)], 2, 0, null));
+    const list = h.doc.querySelector('.dss-list');
+    const head = list.children[0];
+    const rows = list.children.slice(1);
+    assert.equal(rows.length, 2);
+    rows.forEach(row => {
+        assert.equal(row.children.length, head.children.length, 'same column count');
+        row.children.forEach((node, index) => {
+            assert.equal(node.style.width, head.children[index].style.width, 'column ' + index + ' width matches');
+        });
+    });
+    assert.equal(textOf(head).indexOf('Vehicle') >= 0, true);
+});
+
+test('horizontal rows: vehicle and history lists are flex rows of cells, never table markup', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    h.respond(last(h), pageValue([{ arena_id: '1', vehicle_id: '23041', battle_started_at: 1796007148,
+        map_name: 'Ruinberg', result: 'defeat', damage_dealt: 300, assistance_total: 0, kills: 0, base_xp: 10,
+        wn8: { value: 1500 }, wnx: { value: null }, vehicle: { name: 'BT-5' } }], 1, 0, null));
+    const rows = queryAll(h.doc.body, '.dss-row');
+    assert.ok(rows.length >= 2);
+    rows.forEach(row => assert.ok(/dss-row/.test(row.className)));
+    assert.equal(countTag(h.doc.body, 'TABLE'), 0);
+    assert.equal(countTag(h.doc.body, 'TR'), 0);
+    assert.equal(countTag(h.doc.body, 'TD'), 0);
+});
+
+test('overview groups: one headline row of four values, then four-cell statistic rows', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const headline = queryAll(h.doc.body, '.dss-headline');
+    assert.equal(headline.length, 1);
+    assert.equal(headline[0].children.length, 4, 'Battles, Win rate, WN8, WNX on one row');
+    const groups = queryAll(h.doc.body, '.dss-stats').filter(node => node.className.indexOf('dss-headline') < 0);
+    assert.equal(groups.length, 4);
+    groups.forEach(group => assert.equal(group.children.length, 4));
+});
+
+test('footer separation: pagination sits outside the scrolling content, above the footer', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('1', 'A', 1)], 12, 0, 8, '1'));
+    const panel = panelOf(h);
+    const pagerBar = h.doc.querySelector('.dss-pagerbar');
+    const content = h.doc.querySelector('.dss-content');
+    const footer = h.doc.querySelector('.dss-footer');
+    assert.equal(pagerBar.parentNode, panel);
+    assert.ok(!content.contains(pagerBar), 'pager never inside the scrolling region');
+    assert.ok(panel.children.indexOf(pagerBar) < panel.children.indexOf(footer));
+    assert.ok(panel.children.indexOf(content) < panel.children.indexOf(pagerBar));
+});
+
+test('bounded content height: the panel height is capped and never exceeds the viewport below the card', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    const height = parseFloat(panelOf(h).style.height);
+    assert.ok(height <= 1080 - 508 - 8, 'panel fits below the card inside the viewport');
+    assert.equal(panelOf(h).style.display, 'flex');
+});
+
+test('row interaction: clicking a vehicle row opens its detail, like the name control', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('23041', 'BT-5', 2)], 1, 0, null));
+    const row = queryAll(h.doc.body, '.dss-row-body')[0];
+    clickNode(row);
+    assert.equal(last(h).operation, 'vehicle');
+    assert.equal(last(h).args.vehicle_id, '23041');
+});
+
+test('missing values in rows render as dashes, not zeros', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([{ vehicle: { vehicle_id: '5', name: null, tier: null },
+        summary: { battles: 1, win_rate: null, average_damage_dealt: null, damage_ratio: null,
+            wn8: { value: null }, wnx: { value: null }, average_base_xp: null } }], 1, 0, null));
+    const text = textOf(h.doc.querySelector('.dss-list'));
+    assert.ok(text.indexOf('\u2014') >= 0);
+    assert.ok(text.indexOf('0.0%') < 0);
+});
+
+
+// ---- Phase 4E / ui.3: rating colours. Python classifies; the renderer only paints what it receives.
+// Simulated DOM tests. The classes and palette below are fixtures shaped like the Python output.
+const PALETTE = {results: {victory: '#91BD70', defeat: '#CE766B', draw: '#B4B2A7'},
+    unavailable: '#77776F', interface: {accent: '#D98219'}};
+function cls(label, color) { return {label, color}; }
+const COLOURED_SUMMARY = Object.assign({}, FULL_SUMMARY, {
+    battles: 8, victories: 2, draws: 0, defeats: 6, win_rate: 25.0, damage_ratio: 2.04, kill_death_ratio: 1.71,
+    wn8: {value: 2009, eligible_battles: 8, total_battles: 8}, wnx: {value: null, eligible_battles: 0, total_battles: 8},
+    classes: {wn8: cls('Great', '#3972C6'), wnx: cls(null, '#77776F'), win_rate: cls('Very Bad', '#930D0D'),
+        damage_ratio: cls('Exceptional', '#D042F3'), kill_death_ratio: cls('Very Good', '#02C9B3')}
+});
+function withPalette(value) { return Object.assign({}, value, {colors: PALETTE}); }
+function valueNodeAfter(h, label) {
+    const stats = queryAll(h.doc.body, '.dss-stat');
+    const found = stats.filter(stat => stat.children[0] && stat.children[0].textContent === label);
+    assert.ok(found.length > 0, 'no statistic ' + label);
+    return found[0].children[1];
+}
+
+test('colours: overview values use the classifications Python sent (7D fixture)', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    assert.equal(valueNodeAfter(h, 'WN8*').style.color, '#3972C6');
+    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#930D0D');
+    assert.equal(valueNodeAfter(h, 'Damage ratio').style.color, '#D042F3');
+    assert.equal(valueNodeAfter(h, 'Kill/death').style.color, '#02C9B3');
+    assert.equal(valueNodeAfter(h, 'WNX').style.color, '#77776F', 'WNX unavailable stays neutral');
+});
+
+test('colours: a genuine 0% win rate is the lowest band, while unavailable stays neutral', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(Object.assign({}, COLOURED_SUMMARY, {battles: 3, win_rate: 0,
+        classes: {win_rate: cls('Very Bad', '#930D0D'), wn8: cls(null, '#77776F'), wnx: cls(null, '#77776F'),
+            damage_ratio: cls(null, '#77776F'), kill_death_ratio: cls(null, '#77776F')}}))));
+    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#930D0D');
+    assert.equal(valueNodeAfter(h, 'Damage ratio').style.color, '#77776F');
+});
+
+test('colours: result colours come from the palette and the result bar; rows are not coloured as a whole', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    const legend = queryAll(h.doc.body, '.dss-legend')[0];
+    assert.equal(legend.children[0].style.color, '#91BD70');
+    assert.equal(legend.children[2].style.color, '#CE766B');
+    const segments = queryAll(h.doc.body, '.dss-seg-win');
+    assert.equal(segments[0].style.background, '#91BD70');
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    h.respond(last(h), withPalette(pageValue([{ arena_id: '5', vehicle_id: '23041', battle_started_at: 1796007148,
+        map_name: 'Ruinberg', result: 'victory', damage_dealt: 1255, assistance_total: 0, kills: 1, base_xp: 101,
+        wn8: {value: 2999}, wnx: {value: null}, vehicle: {name: 'BT-5'},
+        classes: {wn8: cls('Super Unicum', '#D042F3'), wnx: cls(null, '#77776F')} }], 1, 0, null)));
+    const rows = queryAll(h.doc.body, '.dss-row-body');
+    assert.equal(rows[0].style.color, undefined, 'the whole row is not coloured by WN8');
+    assert.equal(rows[0].children[3].style.color, '#91BD70', 'victory colour is independent of the rating');
+    assert.equal(rows[0].children[8].style.color, '#D042F3');
+    assert.equal(rows[0].children[9].style.color, '#77776F');
+});
+
+test('colours: vehicle metrics use the same classifications; the widget rating uses the card WN8 band', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    const item = vehicleItem('23041', 'BT-5', 8);
+    item.summary.classes = {wn8: cls('Great', '#3972C6'), wnx: cls(null, '#77776F'),
+        win_rate: cls('Very Bad', '#930D0D'), damage_ratio: cls('Exceptional', '#D042F3')};
+    h.respond(last(h), withPalette(pageValue([item], 1, 0, null)));
+    const row = queryAll(h.doc.body, '.dss-row-body')[0];
+    assert.equal(row.children[3].style.color, '#930D0D');
+    assert.equal(row.children[5].style.color, '#D042F3');
+    assert.equal(row.children[6].style.color, '#3972C6');
+    clickNode(h.part('dss-widget'));
+    assert.equal(h.part('dss-rating').style.color, undefined, 'card rating is painted only from the card response');
+});
+
+test('colours: without a palette or classes the interface still renders with neutral defaults', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    assert.equal(valueNodeAfter(h, 'WN8*').style.color, undefined);
+    assert.ok(textOf(content(h)).indexOf('3 070') >= 0);
+});
+
+test('colours: a card response paints the rating from its WN8 class', async () => {
+    const h = await mount({ setup: env => addColumn(env, [box(1500, 200, 300, 200)], 300) });
+    h.env.advance(0);
+    h.respond(h.requests()[0], withPalette(card({ summary: Object.assign(summary(8, 25,
+        {value: 2009, eligible_battles: 8, total_battles: 8, coverage: 1}), {classes: {wn8: cls('Great', '#3972C6')}}) })));
+    assert.equal(h.part('dss-rating').style.color, '#3972C6');
+});
+
+test('footer: one rating coverage indicator with WNX availability', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    const footer = textOf(h.doc.querySelector('.dss-footer'));
+    assert.ok(footer.indexOf('Rating coverage: WN8* 8/8 battles') >= 0);
+    assert.ok(footer.indexOf('WNX unavailable') >= 0);
+});
+
+// ---- Finance tab (Phase 10D). Synthetic financial fixtures only; the real histories are never used here. ----
+const FIN_PALETTE = {results: {victory: '#91BD70', defeat: '#CE766B', draw: '#B4B2A7'},
+    unavailable: '#77776F', interface: {positive: '#91BD70', negative: '#CE766B', accent: '#D98219'}};
+const FIN_SESSION = { type: 'current', started_at: 1699990000, generated_at: 1699990000 };
+function finMetric(value, eligible, total) {
+    return { value, eligible_battles: eligible, total_battles: total,
+        coverage: total ? eligible / total : null };
+}
+function finSummary(overrides) {
+    return Object.assign({
+        battles: 3,
+        gross: finMetric(19140, 1, 3),
+        expenses: { repair: finMetric(669, 1, 3), ammunition: finMetric(48000, 1, 3), consumables: finMetric(0, 1, 3) },
+        net: finMetric(-29529, 1, 3),
+        reserve: finMetric(1914, 1, 3),
+        profitable_battles: 0, loss_battles: 1, break_even_battles: 0, average_net: -29529,
+        reconciliation: { match: 0, mismatch: 0, native_only: 0, derived_only: 1, unavailable: 2 },
+        net_source: { native: 0, derived: 1 },
+        matched: { battles: 1, coverage: 1 / 3, gross: 19140,
+            expenses: { repair: 669, ammunition: 48000, consumables: 0 }, total_expenses: 48669,
+            net: -29529, average_net: -29529 }
+    }, overrides || {});
+}
+function finItem(overrides) {
+    return Object.assign({ arena_id: '1', vehicle_id: '23041', battle_started_at: 1796007148, result: 'defeat',
+        gross: 19140, repair: 669, ammunition: 48000, consumables: 0, total_expenses: 48669,
+        calculated_net: -29529, authoritative_net: null, effective_net: -29529, net_source: 'derived',
+        reconciliation: 'derived_only', reserve: 1914 }, overrides || {});
+}
+function finValue(summary, options) {
+    const o = options || {};
+    const items = o.items || [finItem()];
+    return { revision: o.revision || '1', as_of: 1700000000, session: FIN_SESSION,
+        summary: summary || finSummary(),
+        vehicles: { total: o.vehiclesTotal !== undefined ? o.vehiclesTotal : 1,
+            items: o.vehicles || [{ vehicle: { vehicle_id: '23041', name: 'BT-5', tier: 5, class: 'lightTank', nation: 'ussr' },
+                summary: finSummary() }] },
+        page: { total: o.total !== undefined ? o.total : items.length, offset: o.offset || 0,
+            next_offset: o.nextOffset === undefined ? null : o.nextOffset, items },
+        colors: o.palette ? FIN_PALETTE : undefined };
+}
+async function openFinance(value, options) {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Finance'));
+    if (value) { h.respond(last(h), value); }
+    return h;
+}
+function finValueOf(h, label) { return valueNodeAfter(h, label); }
+function allFills(h) { return queryAll(h.doc.body, '.dss-fin-fill').map(node => node.style.width); }
+
+test('finance tab: activation requests the finance operation for the current session', async () => {
+    const h = await openFinance(null);
+    assert.equal(last(h).operation, 'finance');
+    assert.deepEqual(last(h).args, { period: 'current', offset: 0, limit: 8 });
+    assert.equal(nodesWith(h, 'dss-area').map(node => node.textContent).join('|'), 'Overview|Vehicles|History|Finance');
+});
+
+test('finance: period selection re-requests the finance operation with the chosen period', async () => {
+    const h = await openFinance(finValue());
+    clickNode(nodeByText(h, 'dss-period', '24H'));
+    assert.equal(last(h).operation, 'finance');
+    assert.equal(last(h).args.period, '24h');
+});
+
+test('finance: a populated response renders gross, matched expenses, net, reserve and expense breakdown', async () => {
+    const h = await openFinance(finValue(null, { palette: true }));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('19 140') >= 0, 'gross');
+    assert.ok(text.indexOf('48 669') >= 0, 'matched expenses');
+    assert.ok(text.indexOf('-29 529') >= 0, 'net');
+    assert.ok(text.indexOf('1 914') >= 0, 'reserve');
+    assert.ok(text.indexOf('Reserve (not in net)') >= 0, 'reserve is labelled as separate from net');
+    assert.equal(finValueOf(h, 'Net profit or loss').style.color, '#CE766B', 'negative net uses the negative colour');
+    assert.equal(finValueOf(h, 'Gross income').style.color, '#91BD70', 'gross uses the positive colour');
+    assert.ok(text.indexOf('Ammunition') >= 0 && text.indexOf('Repairs') >= 0 && text.indexOf('Consumables') >= 0);
+});
+
+test('finance: an empty session shows explicit empty states and never a fabricated value', async () => {
+    const empty = finSummary({ battles: 0, gross: finMetric(null, 0, 0), net: finMetric(null, 0, 0),
+        reserve: finMetric(null, 0, 0), average_net: null, profitable_battles: 0, loss_battles: 0,
+        break_even_battles: 0, matched: { battles: 0, coverage: null, gross: null, expenses: null,
+            total_expenses: null, net: null, average_net: null },
+        expenses: { repair: finMetric(null, 0, 0), ammunition: finMetric(null, 0, 0), consumables: finMetric(null, 0, 0) },
+        net_source: { native: 0, derived: 0 }, reconciliation: {} });
+    const h = await openFinance(finValue(empty, { items: [], total: 0, vehiclesTotal: 0, vehicles: [] }));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('No battles in this period.') >= 0);
+    assert.ok(text.indexOf('NaN') < 0 && text.indexOf('Infinity') < 0 && text.indexOf('undefined') < 0);
+    assert.equal(finValueOf(h, 'Net profit or loss').textContent, '—');
+    assert.equal(finValueOf(h, 'Profitable').textContent, '—', 'no count without an eligible net value');
+});
+
+test('finance: expense-only historical records keep known expenses and mark gross and net unavailable', async () => {
+    const historical = finSummary({ gross: finMetric(null, 0, 10), net: finMetric(null, 0, 10),
+        average_net: null, profitable_battles: 0, loss_battles: 0, break_even_battles: 0,
+        expenses: { repair: finMetric(572, 10, 10), ammunition: finMetric(48000, 10, 10), consumables: finMetric(0, 10, 10) },
+        battles: 10, reserve: finMetric(null, 0, 10), net_source: { native: 0, derived: 0 },
+        matched: { battles: 0, coverage: 0, gross: null, expenses: null, total_expenses: null, net: null, average_net: null } });
+    const h = await openFinance(finValue(historical, { items: [finItem({ gross: null, total_expenses: 48669,
+        calculated_net: null, effective_net: null, net_source: null, reconciliation: 'unavailable', reserve: null })] }));
+    assert.equal(finValueOf(h, 'Gross income').textContent, '—');
+    assert.equal(finValueOf(h, 'Net profit or loss').textContent, '—');
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('No eligible net values') >= 0, 'no profitability conclusion');
+    assert.ok(text.indexOf('Partial coverage') >= 0, 'partial coverage is explicit');
+    assert.ok(text.indexOf('Unavailable') >= 0, 'unavailable reconciliation is labelled');
+    assert.ok(text.indexOf('NaN') < 0);
+});
+
+test('finance: negative, zero and positive net use the semantic colours and zero stays neutral', async () => {
+    const cases = [[-1200, '-1 200', '#CE766B'], [0, '0', undefined], [500, '500', '#91BD70']];
+    for (const item of cases) {
+        const value = finValue(finSummary({ net: finMetric(item[0], 1, 1), average_net: item[0] }),
+            { palette: true, items: [finItem({ effective_net: item[0], calculated_net: item[0] })] });
+        const h = await openFinance(value);
+        const node = finValueOf(h, 'Net profit or loss');
+        assert.equal(node.textContent, item[1]);
+        assert.equal(node.style.color, item[2], 'colour for ' + item[0]);
+    }
+});
+
+test('finance: expense bars scale to the largest verified expense; zero and missing never divide', async () => {
+    // Bar order follows the breakdown: ammunition, repairs, consumables.
+    const h = await openFinance(finValue(null, { palette: true }));
+    const widths = allFills(h);
+    assert.equal(widths.length, 3);
+    assert.equal(widths[0], '100.0%', 'ammunition is the largest verified expense');
+    assert.equal(widths[1], '1.4%', 'repairs relative to the largest expense');
+    assert.equal(widths[2], '0.0%', 'a numeric zero is a zero-width bar, not a missing one');
+    const allZero = finValue(finSummary({ expenses: { repair: finMetric(0, 1, 1), ammunition: finMetric(0, 1, 1),
+        consumables: finMetric(0, 1, 1) } }));
+    const zeroHarness = await openFinance(allZero);
+    assert.deepEqual(allFills(zeroHarness), ['0%', '0%', '0%'], 'a zero total draws no bar and no division occurs');
+    assert.equal(textOf(content(zeroHarness)).indexOf('NaN'), -1);
+    const missing = finValue(finSummary({ expenses: { repair: finMetric(null, 0, 1), ammunition: finMetric(48000, 1, 1),
+        consumables: finMetric(null, 0, 1) } }));
+    const missingHarness = await openFinance(missing);
+    assert.equal(allFills(missingHarness)[1], '0%', 'missing repair draws no bar');
+    assert.equal(allFills(missingHarness)[2], '0%', 'missing consumables draws no bar');
+    assert.ok(textOf(content(missingHarness)).indexOf('—') >= 0, 'missing repair is a dash');
+});
+
+test('finance: vehicle profitability states when the bounded list omits vehicles', async () => {
+    const h = await openFinance(finValue(null, { vehiclesTotal: 25 }));
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('Showing 1 of 25 vehicles') >= 0);
+    assert.ok(text.indexOf('BT-5') >= 0 && text.indexOf('1 of 3') >= 0, 'matched coverage shown per vehicle');
+});
+
+test('finance: battle details paginate and send the next offset with the page revision', async () => {
+    const h = await openFinance(finValue(null, { total: 20, nextOffset: 8 }));
+    const next = nodesWith(h, 'dss-page').filter(node => node.textContent === 'Next')[0];
+    assert.ok(next && next.className.indexOf('dss-off') < 0, 'next is enabled');
+    clickNode(next);
+    assert.equal(last(h).operation, 'finance');
+    assert.equal(last(h).args.offset, 8);
+    assert.equal(last(h).args.revision, '1');
+});
+
+test('finance: a reconciliation mismatch keeps the effective value and labels the disagreement', async () => {
+    const value = finValue(null, { palette: true, items: [finItem({ effective_net: -1400, authoritative_net: -1400,
+        calculated_net: -1500, net_source: 'native', reconciliation: 'mismatch' })] });
+    const h = await openFinance(value);
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('Mismatch') >= 0);
+    assert.ok(text.indexOf('-1 400') >= 0);
+    assert.ok(text.indexOf('Native only') < 0, 'mismatch is not reported as a single source');
+});
+
+test('finance: a late response for a previous tab is ignored', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Finance'));
+    const financeRequest = last(h);
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    h.respond(financeRequest, finValue());
+    assert.equal(textOf(content(h)).indexOf('Gross income'), -1, 'the stale finance response is not rendered');
+    h.respond(last(h), pageValue([], 0, 0, null));
+    assert.ok(textOf(content(h)).indexOf('No battles in this period.') >= 0);
+});
+
+test('finance: a timed-out request shows a recoverable error and a late response is not rendered', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Finance'));
+    const pending = last(h);
+    h.env.advance(4000);
+    assert.ok(textOf(content(h)).indexOf('Request failed (request_timeout)') >= 0);
+    h.respond(pending, finValue());
+    assert.equal(textOf(content(h)).indexOf('Gross income'), -1);
+});
+
+test('finance: a commit invalidation refetches the finance panel before the card', async () => {
+    const h = await openFinance(finValue());
+    const count = h.requests().length;
+    h.invalidate(5);
+    assert.equal(h.requests().length, count + 1);
+    assert.equal(last(h).operation, 'finance');
+    h.respond(last(h), finValue(null, { revision: '5' }));
+    assert.equal(last(h).operation, 'card');
+});
+
+test('finance: layout rules use rem only and keep the bars inside their row', async () => {
+    const css = panelCss();
+    for (const selector of ['.dss-expense', '.dss-expense-label', '.dss-expense-value', '.dss-fin-track', '.dss-fin-fill']) {
+        const body = ruleBody(css, selector);
+        assert.ok(body.length > 0, selector + ' has a rule');
+        assert.ok(body.indexOf('px') < 0, selector + ' sizes in rem only');
+        assert.ok(body.indexOf('%') < 0 || selector === '.dss-fin-fill' ? true : false, selector + ' has no fixed percentage');
+    }
+    assert.ok(ruleBody(css, '.dss-fin-track').indexOf('flex: 1 1 0') >= 0, 'the bar fills the remaining row width');
+});
+
+test('finance: switching back to Overview keeps the overview request shape', async () => {
+    const h = await openFinance(finValue());
+    clickNode(nodeByText(h, 'dss-area', 'Overview'));
+    assert.equal(last(h).operation, 'overview');
+    assert.deepEqual(last(h).args, { period: 'current' });
+});
+
+async function run() {
+    let failures = 0;
+    for (const item of tests) {
+        try {
+            await item.body();
+            console.log('ok - ' + item.name);
+        } catch (error) {
+            failures += 1;
+            console.log('not ok - ' + item.name + '\n' + (error && error.stack ? error.stack : error));
+        }
+    }
+    console.log(tests.length - failures + ' of ' + tests.length + ' harness tests passed');
+    if (failures) { process.exitCode = 1; }
+}
+
+run();

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "Layout",
+    "id": "R.mods.driftkings_sessionstats.hangar",
+    "path": "/mods/driftkings_sessionstats/hangar",
+    "parameters": {"entrance": "hangar", "impl": "virtual"}
+  }
+]

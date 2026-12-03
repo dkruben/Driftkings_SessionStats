@@ -1,0 +1,290 @@
+@font-face {
+    font-family: DSSWarhelios;
+    src: url('coui://gui/gameface/fonts/Warhelios-Regular.ttf');
+    font-weight: 400;
+}
+@font-face {
+    font-family: DSSWarhelios;
+    src: url('coui://gui/gameface/fonts/Warhelios-Bold.ttf');
+    font-weight: 700;
+}
+/* Card: the Hangar mission-card proportions. Sized in em from the root font size set by hangar.js. Validated. */
+.dss-widget {
+    display: none;
+    position: fixed;
+    z-index: 20;
+    align-items: center;
+    box-sizing: border-box;
+    height: 64em;
+    padding: 0 11em;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(17, 18, 18, .35);
+    color: #eae6d8;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.dss-widget:hover { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .07); }
+.dss-widget.dss-open { border-color: rgba(217, 130, 25, .7); background: rgba(255, 255, 255, .07); }
+.dss-icon { position: relative; flex: 0 0 36em; width: 36em; height: 26em; }
+.dss-bar { position: absolute; bottom: 0; width: 7em; background: #d98219; }
+.dss-bar-1 { left: 2em; height: 10em; }
+.dss-bar-2 { left: 14em; height: 18em; }
+.dss-bar-3 { left: 26em; height: 26em; }
+.dss-main { flex: 1 1 auto; min-width: 0; }
+.dss-title { display: block; font-size: 18em; line-height: 1.12; font-weight: 400; }
+.dss-widget small { display: block; font-size: 13em; line-height: 1.2; color: #A5A59B; }
+.dss-score { padding-left: 6em; text-align: right; white-space: nowrap; }
+.dss-rating { font-size: 19em; font-weight: 700; line-height: 1; color: #e4a353; }
+/* Points left while closed (the panel opens to the left), right while open. */
+.dss-caret {
+    margin-left: 8em;
+    width: 0;
+    height: 0;
+    border-right: 5em solid rgba(234, 230, 216, .65);
+    border-top: 4em solid transparent;
+    border-bottom: 4em solid transparent;
+}
+.dss-widget.dss-open .dss-caret {
+    border-right: 0;
+    border-left: 5em solid rgba(234, 230, 216, .85);
+}
+.dss-retry {
+    display: none;
+    margin-left: .55em;
+    padding: .3em .45em;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 12em;
+    color: #eae6d8;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .04);
+    cursor: pointer;
+}
+.dss-retry:hover { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); }
+
+/* Floating panel (rem only; the native rem is the Hangar root font size, as the Marks card relies on).
+ * Structure: a flex column of fixed-height bands (header, session row, tab row, optional toolbar and
+ * confirmation, pagination, footer) around ONE scroll region (.dss-content, flex: 1 1 auto, min-height: 0).
+ * The same pattern as the native-proven account list in SettingsLab (flex: 1, min-height: 0, overflow-y: auto).
+ * Rows are single-line flex rows of fixed-width cells; no HTML table. hangar.js sets the panel's pixel
+ * position and bounded height. */
+.dss-panel {
+    position: fixed;
+    z-index: 21;
+    display: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(14, 15, 15, .96);
+    color: #EAE6D8;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 13rem;
+    line-height: 16rem;
+    pointer-events: auto;
+}
+.dss-head, .dss-periods, .dss-areas, .dss-toolbar, .dss-confirm, .dss-pagerbar, .dss-footer {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+}
+.dss-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 6rem 12rem;
+}
+.dss-head {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    height: 32rem;
+    padding: 0 12rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.dss-head-text { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; }
+.dss-h1 { font-size: 18rem; line-height: 24rem; font-weight: 700; margin-right: 10rem; }
+.dss-head-period { display: inline; font-size: 13rem; line-height: 24rem; color: rgba(234, 230, 216, .85); }
+.dss-close {
+    width: 22rem;
+    height: 22rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: #eae6d8;
+    font-size: 20rem;
+    line-height: 22rem;
+    cursor: pointer;
+}
+.dss-close:hover { color: #ffffff; }
+.dss-periods, .dss-areas, .dss-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 30rem;
+    padding: 4rem 12rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.dss-toolbar { height: 30rem; }
+.dss-period, .dss-area, .dss-reset, .dss-filter, .dss-page, .dss-retry-action,
+.dss-confirm-cancel, .dss-confirm-go, .dss-back {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 22rem;
+    margin: 0 5rem 0 0;
+    padding: 0 8rem;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 13rem;
+    line-height: 20rem;
+    white-space: nowrap;
+    color: #eae6d8;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .04);
+    cursor: pointer;
+}
+.dss-period:hover, .dss-area:hover, .dss-reset:hover, .dss-filter:hover, .dss-page:hover,
+.dss-retry-action:hover, .dss-confirm-cancel:hover, .dss-confirm-go:hover, .dss-back:hover {
+    border-color: rgba(255, 255, 255, .35);
+    background: rgba(255, 255, 255, .08);
+}
+.dss-pressed { border-color: #D98219; border-bottom: 2px solid #D98219; background: rgba(217, 130, 25, .14); }
+/* Secondary action: smaller, transparent, at the end of the session row. */
+.dss-reset {
+    margin: 0 0 0 auto;
+    padding: 0 6rem;
+    font-size: 12rem;
+    background: transparent;
+    border-color: rgba(255, 255, 255, .10);
+}
+.dss-off { opacity: .45; cursor: default; }
+.dss-confirm {
+    display: none;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 30rem;
+    padding: 4rem 12rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .16);
+    background: #302820;
+}
+.dss-confirm-text { flex: 1 1 auto; min-width: 0; font-size: 13rem; white-space: nowrap; overflow: hidden; }
+.dss-search-label { flex: 0 0 auto; margin: 0 6rem 0 0; font-size: 12rem; line-height: 20rem; color: #A5A59B; white-space: nowrap; }
+.dss-search {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 170rem;
+    height: 22rem;
+    margin: 0 5rem 0 0;
+    padding: 0 6rem;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 13rem;
+    color: #EAE6D8;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 0;
+    background: rgba(255, 255, 255, .10);
+}
+/* Rows: single-line flex rows. Headers and data rows share the same cell widths (set by hangar.js). */
+.dss-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    box-sizing: border-box;
+}
+.dss-row-head { height: 20rem; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+.dss-row-body { height: 22rem; border-bottom: 1px solid rgba(255, 255, 255, .08); cursor: pointer; }
+.dss-row-body:hover { background: rgba(255, 255, 255, .10); }
+.dss-cell {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0 4rem;
+    font-size: 12rem;
+    line-height: 20rem;
+}
+.dss-row-head .dss-cell { color: #A5A59B; font-size: 11rem; }
+.dss-row-body .dss-cell { font-size: 13rem; }
+.dss-left { text-align: left; }
+.dss-right { text-align: right; }
+.dss-center { text-align: center; }
+.dss-list { display: block; }
+.dss-name { text-align: left; }
+.dss-sort, .dss-vehicle {
+    height: 18rem;
+    margin: 0;
+    padding: 0 2rem;
+    border: 0;
+    background: transparent;
+    color: #eae6d8;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 11rem;
+    line-height: 18rem;
+    text-align: left;
+    cursor: pointer;
+}
+.dss-vehicle { font-size: 13rem; line-height: 20rem; height: 20rem; }
+/* Overview: headline row and four-cell statistic rows. */
+.dss-stats { margin: 4rem 0; }
+.dss-headline { margin: 2rem 0 6rem; padding-bottom: 6rem; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.dss-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 2rem 6rem;
+    overflow: hidden;
+    white-space: nowrap;
+    border-left: 1px solid rgba(255, 255, 255, .12);
+}
+.dss-stat:first-child { border-left: 0; }
+.dss-label { display: block; font-size: 12rem; line-height: 16rem; color: #A5A59B; overflow: hidden; }
+.dss-value { display: block; font-size: 14rem; line-height: 18rem; overflow: hidden; }
+.dss-headline .dss-value { font-size: 18rem; line-height: 22rem; font-weight: 700; }
+.dss-legend { margin: 4rem 0 2rem; font-size: 13rem; }
+.dss-legend span { margin-right: 14rem; white-space: nowrap; }
+.dss-good { color: #91BD70; }
+.dss-bad { color: #CE766B; }
+.dss-draw { color: #B4B2A7; }
+.dss-gold { color: #e4a353; }
+.dss-bar-track { display: flex; flex-direction: row; height: 6rem; margin: 2rem 0 6rem; background: rgba(255, 255, 255, .08); }
+.dss-bar-track span { display: block; height: 6rem; }
+.dss-seg-win { background: #779a51; }
+.dss-seg-draw { background: #8a8c84; }
+.dss-seg-loss { background: #a65348; }
+.dss-note { display: block; margin: 4rem 0; font-size: 13rem; line-height: 16rem; color: #A5A59B; }
+.dss-muted { font-size: 12rem; color: #A5A59B; }
+.dss-notice { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; margin: 4rem 0; font-size: 13rem; }
+.dss-subhead { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; height: 24rem; margin-bottom: 4rem; }
+.dss-h2 { font-size: 15rem; line-height: 20rem; font-weight: 700; }
+/* Pagination: its own band, never inside the scroll region. */
+.dss-pagerbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 28rem;
+    padding: 0 12rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.dss-pager { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; }
+.dss-page-info { font-size: 13rem; line-height: 16rem; white-space: nowrap; }
+.dss-footer {
+    display: block;
+    height: 22rem;
+    padding: 0 12rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.dss-footer-text { font-size: 12rem; line-height: 22rem; color: #A5A59B; white-space: nowrap; overflow: hidden; }
+/* Finance (Phase 10D): expense breakdown bars and sub-line text. Scaled to the largest verified expense. */
+.dss-expense { height: 20rem; margin: 2rem 0; }
+.dss-expense-label { flex: 0 0 auto; width: 96rem; font-size: 12rem; line-height: 20rem; color: #A5A59B; }
+.dss-expense-value { flex: 0 0 auto; width: 96rem; font-size: 13rem; line-height: 20rem; text-align: right; padding-right: 10rem; }
+.dss-fin-track { flex: 1 1 0; min-width: 0; height: 6rem; margin: 0 10rem; background: rgba(255, 255, 255, .08); }
+.dss-fin-fill { display: block; height: 6rem; background: #CE766B; }

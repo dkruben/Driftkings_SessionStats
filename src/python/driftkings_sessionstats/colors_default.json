@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "name": "Driftkings Classic (project scale, not the official XVM scale)",
+  "scales": {
+    "rating_10": [
+      [0, "Very Bad", "#930D0D"],
+      [300, "Bad", "#CD3333"],
+      [450, "Below Average", "#CC7A00"],
+      [650, "Average", "#CCB800"],
+      [900, "Above Average", "#849B24"],
+      [1200, "Good", "#60B43C"],
+      [1600, "Very Good", "#4099BF"],
+      [2000, "Great", "#3972C6"],
+      [2450, "Unicum", "#B15DE0"],
+      [2900, "Super Unicum", "#D042F3"]
+    ],
+    "win_rate": [
+      [0, "Very Bad", "#930D0D"],
+      [46, "Bad", "#CD3333"],
+      [47, "Below Average", "#CC7A00"],
+      [48, "Average", "#CCB800"],
+      [50, "Above Average", "#849B24"],
+      [52, "Good", "#60B43C"],
+      [54, "Very Good", "#4099BF"],
+      [56, "Great", "#3972C6"],
+      [60, "Unicum", "#B15DE0"],
+      [65, "Super Unicum", "#D042F3"]
+    ],
+    "ratio": [
+      [0, "Very Bad", "#CD3333"],
+      [0.5, "Below Average", "#CC7A00"],
+      [0.8, "Average", "#CCB800"],
+      [1.0, "Good", "#60B43C"],
+      [1.5, "Very Good", "#02C9B3"],
+      [2.0, "Exceptional", "#D042F3"]
+    ]
+  },
+  "metrics": {
+    "wn8": "rating_10",
+    "wnx": "rating_10",
+    "win_rate": "win_rate",
+    "damage_ratio": "ratio",
+    "kill_death_ratio": "ratio"
+  },
+  "result_colors": {
+    "victory": "#91BD70",
+    "defeat": "#CE766B",
+    "draw": "#B4B2A7"
+  },
+  "unavailable_color": "#77776F",
+  "interface": {
+    "text_primary": "#EAE6D8",
+    "text_secondary": "#A5A59B",
+    "accent": "#D98219",
+    "positive": "#91BD70",
+    "negative": "#CE766B"
+  }
+}

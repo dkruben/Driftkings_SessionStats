@@ -1,0 +1,515 @@
+{
+ "description": "Synthetic WNX reference vectors (Phase 9C). Not derived from any dataset.",
+ "overall": [
+  {
+   "battles": [
+    {
+     "assist": 700,
+     "damage": 1200,
+     "kills": 2,
+     "spotted": 2,
+     "vehicle": "501"
+    },
+    {
+     "assist": 200,
+     "damage": 900,
+     "kills": 1,
+     "spotted": 1,
+     "vehicle": "501"
+    },
+    {
+     "assist": 1100,
+     "damage": 3100,
+     "kills": 4,
+     "spotted": 3,
+     "vehicle": "502"
+    },
+    {
+     "assist": 800,
+     "damage": 2600,
+     "kills": 3,
+     "spotted": 2,
+     "vehicle": "502"
+    },
+    {
+     "assist": 500,
+     "damage": 2100,
+     "kills": 2,
+     "spotted": 2,
+     "vehicle": "502"
+    },
+    {
+     "assist": 40,
+     "damage": 380,
+     "kills": 1,
+     "spotted": 0,
+     "vehicle": "503"
+    },
+    {
+     "assist": 600,
+     "damage": 1500,
+     "kills": 1,
+     "spotted": 2,
+     "vehicle": "504"
+    }
+   ],
+   "name": "unequal_counts"
+  },
+  {
+   "battles": [
+    {
+     "assist": 300,
+     "damage": 1000,
+     "kills": 2,
+     "spotted": 1,
+     "vehicle": "501"
+    },
+    {
+     "assist": 5000,
+     "damage": 5000,
+     "kills": 9,
+     "spotted": 9,
+     "vehicle": "999"
+    },
+    {
+     "assist": 900,
+     "damage": 2000,
+     "kills": 2,
+     "spotted": 2,
+     "vehicle": "504"
+    }
+   ],
+   "name": "missing_expected_excluded"
+  },
+  {
+   "battles": [
+    {
+     "assist": 2500,
+     "damage": 300,
+     "kills": 0,
+     "spotted": 0,
+     "vehicle": "502"
+    },
+    {
+     "assist": 1800,
+     "damage": 150,
+     "kills": 1,
+     "spotted": 0,
+     "vehicle": "501"
+    },
+    {
+     "assist": 1200,
+     "damage": 200,
+     "kills": 0,
+     "spotted": 1,
+     "vehicle": "503"
+    }
+   ],
+   "name": "assistance_heavy"
+  }
+ ],
+ "single": [
+  {
+   "assist": 0,
+   "damage": 0,
+   "kills": 0,
+   "name": "zero_all",
+   "spotted": 0,
+   "vehicle": "501"
+  },
+  {
+   "assist": 800,
+   "damage": 0,
+   "kills": 0,
+   "name": "zero_damage_with_assist",
+   "spotted": 0,
+   "vehicle": "502"
+  },
+  {
+   "assist": 0,
+   "damage": 400,
+   "kills": 1,
+   "name": "zero_assist_only_damage",
+   "spotted": 1,
+   "vehicle": "503"
+  },
+  {
+   "assist": 4000,
+   "damage": 9000,
+   "kills": 12,
+   "name": "high_performance",
+   "spotted": 9,
+   "vehicle": "503"
+  },
+  {
+   "assist": 2000,
+   "damage": 300,
+   "kills": 0,
+   "name": "assist_heavy",
+   "spotted": 0,
+   "vehicle": "501"
+  },
+  {
+   "assist": 333,
+   "damage": 1234,
+   "kills": 1,
+   "name": "fractional_single",
+   "spotted": 2,
+   "vehicle": "504"
+  },
+  {
+   "assist": 0,
+   "damage": 1234,
+   "kills": 2,
+   "name": "boundary_low",
+   "spotted": 2,
+   "vehicle": "502"
+  },
+  {
+   "assist": 97,
+   "damage": 203,
+   "kills": 1,
+   "name": "grid_01",
+   "spotted": 2,
+   "vehicle": "502"
+  },
+  {
+   "assist": 194,
+   "damage": 256,
+   "kills": 2,
+   "name": "grid_02",
+   "spotted": 4,
+   "vehicle": "503"
+  },
+  {
+   "assist": 291,
+   "damage": 309,
+   "kills": 3,
+   "name": "grid_03",
+   "spotted": 1,
+   "vehicle": "504"
+  },
+  {
+   "assist": 388,
+   "damage": 362,
+   "kills": 4,
+   "name": "grid_04",
+   "spotted": 3,
+   "vehicle": "501"
+  },
+  {
+   "assist": 485,
+   "damage": 415,
+   "kills": 5,
+   "name": "grid_05",
+   "spotted": 0,
+   "vehicle": "502"
+  },
+  {
+   "assist": 582,
+   "damage": 468,
+   "kills": 0,
+   "name": "grid_06",
+   "spotted": 2,
+   "vehicle": "503"
+  },
+  {
+   "assist": 679,
+   "damage": 521,
+   "kills": 1,
+   "name": "grid_07",
+   "spotted": 4,
+   "vehicle": "504"
+  },
+  {
+   "assist": 776,
+   "damage": 574,
+   "kills": 2,
+   "name": "grid_08",
+   "spotted": 1,
+   "vehicle": "501"
+  },
+  {
+   "assist": 873,
+   "damage": 627,
+   "kills": 3,
+   "name": "grid_09",
+   "spotted": 3,
+   "vehicle": "502"
+  },
+  {
+   "assist": 970,
+   "damage": 680,
+   "kills": 4,
+   "name": "grid_10",
+   "spotted": 0,
+   "vehicle": "503"
+  },
+  {
+   "assist": 1067,
+   "damage": 733,
+   "kills": 5,
+   "name": "grid_11",
+   "spotted": 2,
+   "vehicle": "504"
+  },
+  {
+   "assist": 1164,
+   "damage": 786,
+   "kills": 0,
+   "name": "grid_12",
+   "spotted": 4,
+   "vehicle": "501"
+  },
+  {
+   "assist": 1261,
+   "damage": 839,
+   "kills": 1,
+   "name": "grid_13",
+   "spotted": 1,
+   "vehicle": "502"
+  },
+  {
+   "assist": 1358,
+   "damage": 892,
+   "kills": 2,
+   "name": "grid_14",
+   "spotted": 3,
+   "vehicle": "503"
+  },
+  {
+   "assist": 1455,
+   "damage": 945,
+   "kills": 3,
+   "name": "grid_15",
+   "spotted": 0,
+   "vehicle": "504"
+  },
+  {
+   "assist": 52,
+   "damage": 998,
+   "kills": 4,
+   "name": "grid_16",
+   "spotted": 2,
+   "vehicle": "501"
+  },
+  {
+   "assist": 149,
+   "damage": 1051,
+   "kills": 5,
+   "name": "grid_17",
+   "spotted": 4,
+   "vehicle": "502"
+  },
+  {
+   "assist": 246,
+   "damage": 1104,
+   "kills": 0,
+   "name": "grid_18",
+   "spotted": 1,
+   "vehicle": "503"
+  },
+  {
+   "assist": 343,
+   "damage": 1157,
+   "kills": 1,
+   "name": "grid_19",
+   "spotted": 3,
+   "vehicle": "504"
+  },
+  {
+   "assist": 440,
+   "damage": 1210,
+   "kills": 2,
+   "name": "grid_20",
+   "spotted": 0,
+   "vehicle": "501"
+  },
+  {
+   "assist": 537,
+   "damage": 1263,
+   "kills": 3,
+   "name": "grid_21",
+   "spotted": 2,
+   "vehicle": "502"
+  },
+  {
+   "assist": 634,
+   "damage": 1316,
+   "kills": 4,
+   "name": "grid_22",
+   "spotted": 4,
+   "vehicle": "503"
+  },
+  {
+   "assist": 731,
+   "damage": 1369,
+   "kills": 5,
+   "name": "grid_23",
+   "spotted": 1,
+   "vehicle": "504"
+  },
+  {
+   "assist": 828,
+   "damage": 1422,
+   "kills": 0,
+   "name": "grid_24",
+   "spotted": 3,
+   "vehicle": "501"
+  },
+  {
+   "assist": 925,
+   "damage": 1475,
+   "kills": 1,
+   "name": "grid_25",
+   "spotted": 0,
+   "vehicle": "502"
+  },
+  {
+   "assist": 1022,
+   "damage": 1528,
+   "kills": 2,
+   "name": "grid_26",
+   "spotted": 2,
+   "vehicle": "503"
+  },
+  {
+   "assist": 1119,
+   "damage": 1581,
+   "kills": 3,
+   "name": "grid_27",
+   "spotted": 4,
+   "vehicle": "504"
+  },
+  {
+   "assist": 1216,
+   "damage": 1634,
+   "kills": 4,
+   "name": "grid_28",
+   "spotted": 1,
+   "vehicle": "501"
+  },
+  {
+   "assist": 1313,
+   "damage": 1687,
+   "kills": 5,
+   "name": "grid_29",
+   "spotted": 3,
+   "vehicle": "502"
+  },
+  {
+   "assist": 1410,
+   "damage": 1740,
+   "kills": 0,
+   "name": "grid_30",
+   "spotted": 0,
+   "vehicle": "503"
+  },
+  {
+   "assist": 7,
+   "damage": 1793,
+   "kills": 1,
+   "name": "grid_31",
+   "spotted": 2,
+   "vehicle": "504"
+  },
+  {
+   "assist": 104,
+   "damage": 1846,
+   "kills": 2,
+   "name": "grid_32",
+   "spotted": 4,
+   "vehicle": "501"
+  },
+  {
+   "assist": 201,
+   "damage": 1899,
+   "kills": 3,
+   "name": "grid_33",
+   "spotted": 1,
+   "vehicle": "502"
+  },
+  {
+   "assist": 298,
+   "damage": 1952,
+   "kills": 4,
+   "name": "grid_34",
+   "spotted": 3,
+   "vehicle": "503"
+  },
+  {
+   "assist": 395,
+   "damage": 2005,
+   "kills": 5,
+   "name": "grid_35",
+   "spotted": 0,
+   "vehicle": "504"
+  },
+  {
+   "assist": 492,
+   "damage": 2058,
+   "kills": 0,
+   "name": "grid_36",
+   "spotted": 2,
+   "vehicle": "501"
+  },
+  {
+   "assist": 589,
+   "damage": 2111,
+   "kills": 1,
+   "name": "grid_37",
+   "spotted": 4,
+   "vehicle": "502"
+  },
+  {
+   "assist": 686,
+   "damage": 2164,
+   "kills": 2,
+   "name": "grid_38",
+   "spotted": 1,
+   "vehicle": "503"
+  },
+  {
+   "assist": 783,
+   "damage": 2217,
+   "kills": 3,
+   "name": "grid_39",
+   "spotted": 3,
+   "vehicle": "504"
+  },
+  {
+   "assist": 880,
+   "damage": 2270,
+   "kills": 4,
+   "name": "grid_40",
+   "spotted": 0,
+   "vehicle": "501"
+  }
+ ],
+ "table": {
+  "501": {
+   "assist": 300.0,
+   "damage": 1000.0,
+   "frags": 2.0,
+   "spots": 1.5
+  },
+  "502": {
+   "assist": 900.0,
+   "damage": 2500.0,
+   "frags": 3.0,
+   "spots": 2.5
+  },
+  "503": {
+   "assist": 50.0,
+   "damage": 400.0,
+   "frags": 1.0,
+   "spots": 1.0
+  },
+  "504": {
+   "assist": 612.5,
+   "damage": 1777.25,
+   "frags": 0.8125,
+   "spots": 1.9375
+  }
+ }
+}

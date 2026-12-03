@@ -1,0 +1,39 @@
+# Driftkings SessionStats: agent instructions
+
+World of Tanks client mod: personal battle statistics, a financial view and a Gameface hangar panel. This file is the
+authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` and `docs/STATUS.md` hold the details.
+
+## Baseline
+
+- Accepted: `0.1.0-alpha.10-finance.1`, `dist\alpha.10-finance.1\`, SHA-256
+  `304a196aa8b8fd22af25bb5bd8ffdb47c902ba5298869e9ce06e3f5b0ea2e0c3`. Rollback: `dist\alpha.9-finance.1\`.
+- Never overwrite a file in `dist\`. A new candidate is built into `build\` and promoted only after the owner accepts it.
+
+## Layout
+
+- `src/python/driftkings_sessionstats/`: flat package (keep module names and imports); `src/python/gui/mods/`: game entry.
+- `src/gameface/`: `hangar.js` (one ES5 file, do not split yet), `widget.css`, DGI descriptor JSON.
+- `tests/`, `tools/build_wotmod.py` (the only build tool), `prototype/` (visual mockups), `docs/`.
+- `build/` is temporary output and `dist/` holds accepted packages; both are git-ignored.
+- Evidence, old candidates, research and benchmarks live in `E:\DK_Archive\SessionStats` (see `docs/ARCHIVE_INDEX.md`).
+  `E:\DK_TMP\SessionStats` is disposable.
+
+## Rules
+
+- Game runtime is Python 2.7. Source must run on 2.7 (tests also run on Python 3). Gameface code is ES5 only.
+- The archive paths and the explicit inventory in `tools/build_wotmod.py` are the runtime contract. Adding a module
+  means adding it to `PY_MODULES` and to `check_import`.
+- Do not introduce realm, game-version or build activation gates. The mod works from `mods\<game version>` of any client.
+- Keep Schema 1 and Schema 2 compatibility, account and realm isolation, and the `mods\configs\driftkings_sessionstats`
+  storage paths. Never write player data from tests; use temporary directories.
+- `DIAGNOSTIC_ENABLED` stays `False` and `CONFIRMED_WNX_POLICY` stays `None` until the owner decides otherwise.
+- Do not modify SettingsLab or DGI, and do not commit third-party datasets or player data.
+- Net credits are derived by Finance from gross and expenses; never persist a reconstructed net as native.
+- Progression is a future feature: do not create placeholder modules.
+
+## Work loop
+
+1. Change source. 2. `tools\test.ps1`. 3. Build a candidate with Python 2.7 into `build\`. 4. Report path, size, SHA-256.
+5. Installing into a client is the owner's explicit decision, only with the game closed, never automatic.
+
+Reports to the owner are concise and separate verified results from untested scenarios.

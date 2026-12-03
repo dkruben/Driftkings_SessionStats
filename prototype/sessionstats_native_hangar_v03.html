@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>SessionStats — Hangar Prototype v0.3</title>
+<style>
+html { font-size:1px }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; color:#EAE6D8; background:radial-gradient(ellipse at 35% 40%,#55554b,#292b29 48%,#151616 90%); font:14rem Warhelios,Arial,sans-serif }
+button,input,select { font:inherit; color:inherit; border:1rem solid rgba(255,255,255,.16); border-radius:0; background:rgba(255,255,255,.04); padding:6rem 9rem }
+button { cursor:pointer }
+button:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.35) }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2rem solid #D98219; outline-offset:2rem }
+button:disabled { opacity:.45; cursor:default }
+option { background:#242525 }
+small,.muted { color:rgba(234,230,216,.65) }
+.gold,.tier { color:#e4a353 }
+.controls { position:fixed; top:12rem; left:12rem; right:12rem; display:flex; align-items:center; flex-wrap:wrap; z-index:2; max-width:max-content; padding:5rem 8rem; background:#171818; border:1rem solid rgba(255,255,255,.16) }
+.controls label,.controls button,.controls small { margin:3rem 8rem 3rem 0 }
+.controls select { margin-left:3rem }
+.stage { position:fixed; inset:0; overflow-x:hidden; overflow-y:scroll; padding:0 28rem 28rem }
+.layout { position:relative; width:100%; height:100%; min-height:0; display:flex; justify-content:flex-end; align-items:flex-start }
+.column { width:285rem; max-width:100%; flex:none; overflow:auto; max-height:100%; padding:1rem }
+.quest { width:100%; height:64rem; margin:0 0 8rem; display:flex; align-items:center; text-align:left; padding:0 11rem; background:rgba(17,18,18,.35); border:1rem solid rgba(255,255,255,.16) }
+.quest:last-child { margin-bottom:0 }
+.quest b { display:block; font-size:18rem; font-weight:400 }
+.quest small { display:block; font-size:12rem; line-height:1.25 }
+.quest .symbol { width:36rem; flex:none; color:#D98219; font-size:23rem }
+.quest .score { margin-left:auto; padding-left:6rem; text-align:right; white-space:nowrap }
+.quest strong { font-size:19rem }
+.caret { margin-left:8rem; width:0; height:0; border-right:5rem solid rgba(234,230,216,.65); border-top:4rem solid transparent; border-bottom:4rem solid transparent }
+[aria-expanded=true] .caret { transform:rotate(180deg) }
+.layout.stacked { display:block }
+.stacked .column { max-height:none; overflow:visible; margin-left:auto }
+.stacked .panel { position:relative; top:auto; right:auto; margin:8rem 0 15rem auto }
+.clock { margin:0 0 8rem; text-align:right }
+.panel { position:absolute; right:293rem; width:760rem; max-width:calc(100% - 293rem); z-index:1; display:flex; flex-direction:column; border:1rem solid rgba(255,255,255,.16); background:rgba(17,18,18,.92); box-shadow:0 8rem 24rem rgba(0,0,0,.6) }
+.panel header,.periods,.areas,.panel footer { flex:none; border-bottom:1rem solid rgba(255,255,255,.12); padding:8rem 14rem }
+.panel header,.toolbar,.pagination,.legend { display:flex; align-items:center; justify-content:space-between }
+.panel header { padding-top:10rem }
+h1 { font-size:20rem; margin:0 }
+h2 { font-size:14rem; margin:0 0 8rem }
+.close { border:0; background:transparent; font-size:24rem; line-height:1; padding:0 5rem }
+.periods,.areas,.toolbar { display:flex; flex-wrap:wrap; align-items:center }
+.periods button,.areas button,.toolbar > * { margin:2rem 5rem 2rem 0 }
+.periods #reset { margin-left:auto }
+button[aria-pressed=true] { border-bottom:2rem solid #D98219; background:rgba(255,255,255,.07) }
+.content { padding:12rem 14rem; overflow:auto; min-height:0 }
+.metrics { display:flex; flex-wrap:wrap; margin-bottom:10rem; border-bottom:1rem solid rgba(255,255,255,.12); padding-bottom:10rem }
+.metric { padding:2rem 10rem; border-left:1rem solid rgba(255,255,255,.12); flex:1 0 105rem }
+.metric strong,.details b { display:block; margin-top:4rem }
+.metric strong { font-size:23rem }
+.legend { justify-content:flex-start; flex-wrap:wrap }
+.legend span { margin-right:16rem }
+.green { color:#a8c77c }
+.red { color:#e18b7b }
+.bar { height:8rem; background:rgba(255,255,255,.08); display:flex; margin:8rem 0 }
+.details { display:flex; flex-wrap:wrap; margin:8rem 0 }
+.details div { flex:1 0 140rem; padding:6rem 8rem 6rem 0 }
+.scroll { overflow:auto }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+th,td { padding:6rem 7rem; text-align:right; border-bottom:1rem solid rgba(255,255,255,.09); white-space:nowrap }
+th { background:rgba(255,255,255,.045); color:rgba(234,230,216,.72); font-size:11rem }
+th:first-child,td:first-child,.left { text-align:left }
+.sort,.vehicle { background:none; border:0; padding:3rem; text-align:inherit }
+.vehicle { white-space:normal; min-width:125rem; max-width:205rem }
+.vehicle img,.missing-icon { width:23rem; height:15rem; vertical-align:middle; display:inline-block; margin-right:4rem }
+.missing-icon { border:1rem dashed rgba(255,255,255,.3) }
+tr:hover td { background:rgba(255,255,255,.035) }
+.pagination { margin-top:8rem }
+.panel footer { border-top:1rem solid rgba(255,255,255,.12); border-bottom:0 }
+#confirmation { padding:8rem 14rem; border-bottom:1rem solid rgba(255,255,255,.16); background:#302820 }
+#confirmation button { margin-left:5rem }
+#trend { margin-top:9rem }
+#trend svg { display:block; width:100%; height:62rem }
+@media (max-width:850px) { .stage { padding:0 15rem 15rem } }
+</style>
+</head>
+<body>
+<div class="controls" id="controls" aria-label="Simulation controls">
+  <label>Battles <select id="scenario"><option value="many">Many</option><option value="one">One</option><option value="empty">Empty</option></select></label>
+  <label>Hangar <select id="neighbors"><option value="all">All cards</option><option value="daily">Daily only</option><option value="none">SessionStats only</option></select></label>
+  <label>Scale <select id="scale"><option value=".85">85%</option><option value="1" selected>100%</option><option value="1.2">120%</option></select></label>
+  <button id="deliver">Deliver late result</button><small id="simulation-status" role="status"></small>
+</div>
+<div class="stage" id="stage">
+  <div class="layout" id="layout">
+    <aside class="column" aria-label="Hangar missions">
+      <div class="clock muted" id="clock">18:42</div>
+      <div class="quest" id="daily"><span class="symbol" aria-hidden="true">◆</span><span><b>Daily Missions</b><small>2 / 3 completed</small></span></div>
+      <div class="quest" id="bonus"><span class="symbol" aria-hidden="true">◇</span><span><b>Bonus Mission</b><small>Earn base experience</small></span></div>
+      <div class="quest" id="marks"><span class="symbol" aria-hidden="true">★</span><span><b>Marks on Gun</b><small>Leopard 1</small></span><strong class="score">92.38%</strong></div>
+      <button class="quest" id="card" aria-controls="panel" aria-expanded="false"><span class="symbol" aria-hidden="true">▥</span><span><b>SessionStats</b><small id="card-summary"></small></span><span class="score"><strong id="card-wn8"></strong><small>WN8*</small></span><span class="caret" aria-hidden="true"></span></button>
+    </aside>
+    <main class="panel" id="panel" aria-labelledby="title" hidden>
+      <header><div><h1 id="title">SessionStats</h1><small id="period"></small></div><button class="close" id="close" aria-label="Close SessionStats">×</button></header>
+      <nav class="periods" aria-label="Session period">
+        <button data-period="current">Current Session</button><button data-period="6">6H</button><button data-period="24">24H</button><button data-period="168">7D</button>
+        <button id="reset">Reset current session</button>
+      </nav>
+      <div id="confirmation" role="group" aria-label="Confirm session reset" hidden>Reset Current Session? Battle history is preserved. <button id="cancel">Cancel</button><button id="confirm">Reset session</button></div>
+      <nav class="areas" aria-label="Statistics area">
+        <button data-area="overview">Overview</button><button data-area="vehicles">Vehicles</button><button data-area="history">History</button>
+      </nav>
+      <div class="content" id="content">
+        <section id="overview"></section>
+        <section id="vehicles" hidden>
+          <div class="toolbar" id="filters">
+            <input id="search" type="search" placeholder="Search vehicle" aria-label="Search vehicle">
+            <select id="class-filter" aria-label="Vehicle class"><option value="">All classes</option><option>Medium</option><option>Heavy</option><option>Light</option><option>Tank Destroyer</option></select>
+            <select id="tier-filter" aria-label="Vehicle tier"><option value="">All tiers</option><option value="8">VIII</option><option value="9">IX</option><option value="10">X</option></select>
+          </div>
+          <div id="vehicle-results"></div>
+        </section>
+        <section id="history" hidden></section>
+      </div>
+      <footer><small>* Simulated WN8 · <span id="coverage"></span> · WNX unavailable</small></footer>
+    </main>
+  </div>
+</div>
+<script>
+(function () {
+    'use strict';
+
+    var hour = 3600000;
+    var pageSize = 8;
+    var startNow = Date.now();
+    var currentStart = startNow - 3.8 * hour;
+    var period = 'current';
+    var area = 'overview';
+    var selected = null;
+    var page = 0;
+    var sort = 'count';
+    var descending = true;
+    var lateDelivered = false;
+    var catalogue = [
+        {name:'Leopard 1', tier:10, type:'Medium', nation:'Germany', rating:1800, icon:true},
+        {name:'Object 140', tier:10, type:'Medium', nation:'USSR', rating:1700, icon:true},
+        {name:'CS-63', tier:10, type:'Medium', nation:'Poland', rating:1760, icon:true},
+        {name:'Škoda T 56', tier:8, type:'Heavy', nation:'Czechoslovakia', rating:1340, icon:true},
+        {name:'AMX 13 105', tier:10, type:'Light', nation:'France', rating:1460, icon:true},
+        {name:'E 75', tier:9, type:'Heavy', nation:'Germany', rating:1510, icon:true},
+        {name:'Waffenträger auf Pz. IV — Winter Test Configuration', tier:9, type:'Tank Destroyer', nation:'Germany', rating:null, icon:false}
+    ];
+    var roman = {8:'VIII', 9:'IX', 10:'X'};
+    var maps = ['Prokhorovka','Himmelsdorf','Malinovka','Murovanka','Redshire','Westfield'];
+    var columns = [
+        ['name','Vehicle'], ['tier','Tier'], ['count','Battles'], ['wr','WR'], ['avg','Avg. Damage'],
+        ['ratio','Damage Ratio'], ['wn8','WN8*'], ['wnx','WNX'], ['xp','Avg. Base XP']
+    ];
+    var battles = [];
+    var card = byId('card');
+    var panel = byId('panel');
+    var confirmation = byId('confirmation');
+    var vehicleResults = byId('vehicle-results');
+    var i;
+
+    function byId(id) { return document.getElementById(id); }
+    function number(value) { return value === null ? '—' : Math.round(value).toLocaleString('en-GB'); }
+    function decimal(value) { return value === null ? '—' : value.toFixed(2); }
+    function percent(value) { return value === null ? '—' : value.toFixed(2) + '%'; }
+    function divide(value, count) { return value === null || count === null || !count ? null : value / count; }
+    function battleTime(time) { return new Date(time).toLocaleString(); }
+
+    function makeBattle(index, age) {
+        var vehicle = index % catalogue.length;
+        return {
+            id:index, vehicle:vehicle, time:startNow - age * hour, map:maps[index % maps.length],
+            result:index % 17 === 3 ? 'Draw' : index % 7 < 4 ? 'Victory' : 'Defeat',
+            damage:1200 + (index * 791) % 3800, received:index % 13 === 4 ? null : 600 + (index * 373) % 1800,
+            assist:200 + (index * 239) % 1600, kills:index % 4,
+            xp:index % 19 === 8 ? null : 500 + (index * 137) % 1100, alive:index % 3 !== 0
+        };
+    }
+
+    for (i = 0; i < 96; i += 1) {
+        battles.push(makeBattle(i, i < 8 ? .2 + i * .48 : 4.1 + (i - 8) * 1.84));
+    }
+    var late = makeBattle(96, 2.7);
+
+    function eligible(now, range) {
+        var scenario = byId('scenario').value;
+        var start = range === 'current' ? currentStart : now - Number(range) * hour;
+        var source = scenario === 'empty' ? [] : scenario === 'one' ? battles.slice(0,1) : battles.slice();
+        if (lateDelivered && scenario === 'many') { source.push(late); }
+        return source.filter(function (battle) {
+            return battle.time >= start && battle.time <= now;
+        }).sort(function (a,b) { return b.time - a.time || b.id - a.id; });
+    }
+
+    function total(records, field) {
+        var sum = 0;
+        var index;
+        if (!records.length) { return null; }
+        for (index = 0; index < records.length; index += 1) {
+            if (records[index][field] === null) { return null; }
+            sum += records[index][field];
+        }
+        return sum;
+    }
+
+    // Illustrative score for UI testing. Expected damage is fixture data.
+    function rating(records) {
+        var expected = 0;
+        var damage = 0;
+        var covered = 0;
+        records.forEach(function (battle) {
+            var reference = catalogue[battle.vehicle].rating;
+            if (reference !== null) {
+                expected += reference;
+                damage += battle.damage;
+                covered += 1;
+            }
+        });
+        return {value:expected ? 1000 * damage / expected : null, covered:covered};
+    }
+
+    function aggregate(records) {
+        var count = records.length;
+        var wins = 0, draws = 0, survived = 0;
+        var damage = total(records,'damage'), received = total(records,'received');
+        var assist = total(records,'assist'), kills = total(records,'kills');
+        var score = rating(records);
+        records.forEach(function (battle) {
+            if (battle.result === 'Victory') { wins += 1; }
+            if (battle.result === 'Draw') { draws += 1; }
+            if (battle.alive) { survived += 1; }
+        });
+        return {
+            count:count, wins:wins, draws:draws, defeats:count-wins-draws, wr:divide(100*wins,count),
+            damage:damage, received:received, avg:divide(damage,count), ratio:divide(damage,received),
+            assist:assist, combined:count ? damage+assist : null, kills:divide(kills,count),
+            kd:divide(kills,count-survived), survival:divide(100*survived,count),
+            xp:divide(total(records,'xp'),count), wn8:score.value, wnx:null, covered:score.covered
+        };
+    }
+
+    function metrics(entries, headline) {
+        return '<div class="' + (headline ? 'metrics' : 'details') + '">' + entries.map(function (item) {
+            var value = headline ? 'strong' : 'b';
+            return '<div class="' + (headline ? 'metric' : '') + '"><small>' + item[0] + '</small><' + value + '>' + item[1] + '</' + value + '></div>';
+        }).join('') + '</div>';
+    }
+
+    function performance(stats) {
+        var segments = [[stats.wins,'#779a51'],[stats.draws,'#8a8c84'],[stats.defeats,'#a65348']];
+        return metrics([['Battles',number(stats.count)],['Win Rate',percent(stats.wr)],['WN8*',number(stats.wn8)],['WNX','—']],true) +
+            '<div class="legend"><span class="green">' + stats.wins + ' Victories</span><span>' + stats.draws +
+            ' Draws</span><span class="red">' + stats.defeats + ' Defeats</span></div><div class="bar" aria-hidden="true">' +
+            segments.map(function (segment) {
+                return '<span style="width:' + (divide(100*segment[0],stats.count) || 0) + '%;background:' + segment[1] + '"></span>';
+            }).join('') + '</div>' +
+            metrics([['Total Damage Dealt',number(stats.damage)],['Total Damage Received',number(stats.received)],
+                ['Average Damage',number(stats.avg)],['Damage Ratio',decimal(stats.ratio)],['Assistance Damage',number(stats.assist)],
+                ['Combined Damage',number(stats.combined)],['Average Kills',decimal(stats.kills)],['Kill/Death Ratio',decimal(stats.kd)],
+                ['Survival Rate',percent(stats.survival)],['Average Base XP',number(stats.xp)]],false);
+    }
+
+    function trend(records) {
+        if (!records.length) { return ''; }
+        var running = 0;
+        var points = records.slice().reverse().map(function (battle,index) {
+            running += battle.damage;
+            return (8 + index * 484 / Math.max(records.length-1,1)) + ',' + (54 - running / (index+1) / 5000 * 49);
+        });
+        var first = points[0].split(',');
+        return '<details id="trend"><summary>Running average damage</summary><svg viewBox="0 0 500 60" role="img" aria-label="Running average damage in battle order">' +
+            '<line x1="8" x2="492" y1="54" y2="54" stroke="#6a6860"/><polyline points="' + points.join(' ') +
+            '" fill="none" stroke="#D98219" stroke-width="2"/>' +
+            (points.length === 1 ? '<circle cx="' + first[0] + '" cy="' + first[1] + '" r="3" fill="#D98219"/>' : '') +
+            '</svg></details>';
+    }
+
+    function history(records) {
+        if (!records.length) { return '<p class="muted">No battles in this period.</p>'; }
+        var pages = Math.ceil(records.length/pageSize);
+        page = Math.min(page,pages-1);
+        return '<div class="scroll"><table aria-label="Battle history"><thead><tr><th>Time</th><th class="left">Vehicle</th>' +
+            '<th class="left">Map</th><th class="left">Result</th><th>Damage</th><th>Assist</th><th>Kills</th><th>Base XP</th><th>WN8*</th><th>WNX</th></tr></thead><tbody>' +
+            records.slice(page*pageSize,(page+1)*pageSize).map(function (battle) {
+                return '<tr><td>' + battleTime(battle.time) + '</td><td class="left">' + catalogue[battle.vehicle].name + '</td><td class="left">' +
+                    battle.map + '</td><td class="left">' + battle.result + '</td><td>' + number(battle.damage) + '</td><td>' +
+                    number(battle.assist) + '</td><td>' + number(battle.kills) + '</td><td>' + number(battle.xp) + '</td><td>' +
+                    number(rating([battle]).value) + '</td><td>—</td></tr>';
+            }).join('') + '</tbody></table></div><div class="pagination"><button data-page="-1"' + (page === 0 ? ' disabled' : '') +
+            '>Previous</button><small>Page ' + (page+1) + ' of ' + pages + ' · ' + records.length + ' battles</small><button data-page="1"' +
+            (page === pages-1 ? ' disabled' : '') + '>Next</button></div>';
+    }
+
+    function icon(vehicle) {
+        if (!vehicle.icon) { return '<span class="missing-icon" role="img" aria-label="Vehicle icon unavailable"></span>'; }
+        var silhouette = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 17"><path fill="#a5a294" d="M2 10h22l-2 5H4zM7 9l2-5h9l2 3h8v2z"/><path stroke="#242526" d="M6 12h15"/></svg>';
+        return '<img alt="" src="data:image/svg+xml,' + encodeURIComponent(silhouette) + '">';
+    }
+
+    function vehicles(records) {
+        var query = byId('search').value.toLowerCase().trim();
+        var vehicleClass = byId('class-filter').value;
+        var tier = byId('tier-filter').value;
+        var rows = [];
+        if (selected !== null) {
+            var vehicle = catalogue[selected];
+            var own = records.filter(function (battle) { return battle.vehicle === selected; });
+            var stats = aggregate(own);
+            return '<div class="toolbar"><h2>' + icon(vehicle) + vehicle.name + '</h2><button data-back="true">Back to vehicles</button></div>' +
+                '<p class="muted">' + roman[vehicle.tier] + ' · ' + vehicle.type + ' · ' + vehicle.nation +
+                ' · WN8 coverage ' + stats.covered + '/' + stats.count + '</p>' + performance(stats) + '<h2>Battle history</h2>' + history(own);
+        }
+        catalogue.forEach(function (vehicle,index) {
+            if (vehicle.name.toLowerCase().indexOf(query) === -1 ||
+                (vehicleClass && vehicle.type !== vehicleClass) || (tier && vehicle.tier !== Number(tier))) { return; }
+            var own = records.filter(function (battle) { return battle.vehicle === index; });
+            if (!own.length) { return; }
+            var stats = aggregate(own);
+            stats.name = vehicle.name;
+            stats.tier = vehicle.tier;
+            stats.vehicle = index;
+            rows.push(stats);
+        });
+        rows.sort(function (a,b) {
+            var left = a[sort], right = b[sort];
+            if (left === right) { return a.name.localeCompare(b.name); }
+            if (left === null) { return 1; }
+            if (right === null) { return -1; }
+            var order = sort === 'name' ? left.localeCompare(right) : left-right;
+            return descending ? -order : order;
+        });
+        if (!rows.length) { return '<p class="muted">No vehicles in this period or filter.</p>'; }
+        return '<div class="scroll"><table aria-label="Vehicle statistics"><thead><tr>' + columns.map(function (column) {
+            var active = sort === column[0];
+            return '<th' + (active ? ' aria-sort="' + (descending ? 'descending' : 'ascending') + '"' : '') +
+                '><button class="sort" data-sort="' + column[0] + '">' + column[1] + (active ? (descending ? ' ↓' : ' ↑') : '') + '</button></th>';
+        }).join('') + '</tr></thead><tbody>' + rows.map(function (row) {
+            return '<tr><td><button class="vehicle" data-vehicle="' + row.vehicle + '">' + icon(catalogue[row.vehicle]) +
+                row.name + '</button></td><td class="tier">' + roman[row.tier] + '</td><td>' + row.count + '</td><td>' +
+                percent(row.wr) + '</td><td>' + number(row.avg) + '</td><td>' + decimal(row.ratio) + '</td><td class="gold">' +
+                number(row.wn8) + '</td><td>—</td><td>' + number(row.xp) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    function place() {
+        var stage = byId('stage');
+        var layout = byId('layout');
+        var controls = byId('controls').getBoundingClientRect();
+        var unit = Number(byId('scale').value);
+        stage.style.top = Math.ceil(controls.bottom + 12 * unit) + 'px';
+        var bounds = layout.getBoundingClientRect();
+        var columnWidth = Math.min(285 * unit,bounds.width);
+        var beside = bounds.width - columnWidth - 8 * unit >= 325 * unit;
+        layout.className = beside ? 'layout' : 'layout stacked';
+        if (panel.hidden) { return; }
+        if (beside) {
+            panel.style.right = (columnWidth + 8 * unit) + 'px';
+            panel.style.maxWidth = (bounds.width - columnWidth - 8 * unit) + 'px';
+            panel.style.maxHeight = bounds.height + 'px';
+            var offset = card.getBoundingClientRect().top - bounds.top;
+            panel.style.top = Math.max(0,Math.min(offset,bounds.height-panel.offsetHeight)) + 'px';
+        } else {
+            panel.style.right = '';
+            panel.style.top = '';
+            panel.style.maxWidth = '100%';
+            panel.style.maxHeight = 'none';
+        }
+    }
+
+    function pressed(attribute,value) {
+        Array.prototype.forEach.call(document.querySelectorAll('[' + attribute + ']'),function (button) {
+            button.setAttribute('aria-pressed',button.getAttribute(attribute) === value ? 'true' : 'false');
+        });
+    }
+
+    function render() {
+        var now = Date.now();
+        var records = eligible(now,period);
+        var stats = aggregate(records);
+        var start = period === 'current' ? currentStart : now - Number(period)*hour;
+        var savedTrend = byId('trend');
+        var trendOpen = savedTrend && savedTrend.open;
+        byId('card-summary').textContent = stats.count + (stats.count === 1 ? ' battle · ' : ' battles · ') + percent(stats.wr) + ' WR';
+        byId('card-wn8').textContent = number(stats.wn8);
+        if (panel.hidden) { place(); return; }
+        byId('period').textContent = battleTime(start) + ' — ' + battleTime(now);
+        byId('coverage').textContent = stats.covered + '/' + stats.count + ' battles covered';
+        pressed('data-period',period);
+        pressed('data-area',area);
+        ['overview','vehicles','history'].forEach(function (name) { byId(name).hidden = area !== name; });
+        if (area === 'overview') {
+            byId('overview').innerHTML = (stats.count ? '' : '<p class="muted">No battles in this period.</p>') + performance(stats) + trend(records);
+            if (trendOpen && byId('trend')) { byId('trend').open = true; }
+        } else if (area === 'vehicles') {
+            byId('filters').hidden = selected !== null;
+            vehicleResults.innerHTML = vehicles(records);
+        } else {
+            byId('history').innerHTML = history(records);
+        }
+        place();
+    }
+
+    function setOpen(open,restoreFocus) {
+        panel.hidden = !open;
+        confirmation.hidden = true;
+        card.setAttribute('aria-expanded',open ? 'true' : 'false');
+        render();
+        if (open) {
+            byId('close').focus();
+            if (panel.getBoundingClientRect().bottom > window.innerHeight) { panel.scrollIntoView(true); }
+        } else if (restoreFocus) { card.focus(); }
+    }
+
+    card.onclick = function () { setOpen(panel.hidden,true); };
+    byId('close').onclick = function () { setOpen(false,true); };
+    byId('reset').onclick = function () { confirmation.hidden = false; byId('cancel').focus(); place(); };
+    byId('cancel').onclick = function () { confirmation.hidden = true; byId('reset').focus(); place(); };
+    byId('confirm').onclick = function () {
+        currentStart = Date.now();
+        period = 'current';
+        selected = null;
+        page = 0;
+        confirmation.hidden = true;
+        byId('reset').focus();
+        render();
+    };
+
+    panel.addEventListener('click',function (event) {
+        var button = event.target;
+        while (button !== panel && button.tagName !== 'BUTTON') { button = button.parentNode; }
+        if (button === panel || button.disabled) { return; }
+        var nextPeriod = button.getAttribute('data-period'), nextArea = button.getAttribute('data-area');
+        var nextSort = button.getAttribute('data-sort'), vehicle = button.getAttribute('data-vehicle');
+        var jump = button.getAttribute('data-page'), back = button.hasAttribute('data-back');
+        if (nextPeriod || nextArea) {
+            period = nextPeriod || period;
+            area = nextArea || area;
+            selected = null;
+            page = 0;
+        } else if (nextSort) {
+            descending = sort === nextSort ? !descending : nextSort !== 'name';
+            sort = nextSort;
+        } else if (vehicle !== null || back) {
+            selected = back ? null : Number(vehicle);
+            page = 0;
+        } else if (jump) {
+            page += Number(jump);
+        } else { return; }
+        render();
+        if (vehicle !== null) { vehicleResults.querySelector('[data-back]').focus(); }
+        if (nextSort) { vehicleResults.querySelector('[data-sort="' + sort + '"]').focus(); }
+        if (back || jump) {
+            var focus = byId(area).querySelector(jump ? '[data-page="' + jump + '"]:not(:disabled), [data-page]:not(:disabled)' : '[data-vehicle]');
+            if (focus) { focus.focus(); }
+        }
+        if (!nextSort && !jump) { byId('content').scrollTop = 0; }
+    });
+    document.addEventListener('keydown',function (event) {
+        if (!panel.hidden && (event.key === 'Escape' || event.keyCode === 27)) {
+            if (!confirmation.hidden) { byId('cancel').click(); }
+            else { setOpen(false,true); }
+        }
+    });
+    document.addEventListener('mousedown',function (event) {
+        if (!panel.hidden && !panel.contains(event.target) && !card.contains(event.target) && !byId('controls').contains(event.target)) {
+            setOpen(false,false);
+        }
+    });
+    byId('search').addEventListener('input',render);
+    byId('class-filter').onchange = render;
+    byId('tier-filter').onchange = render;
+    byId('neighbors').onchange = function () {
+        var level = this.value;
+        byId('daily').hidden = level === 'none';
+        ['bonus','marks','clock'].forEach(function (id) { byId(id).hidden = level !== 'all'; });
+        place();
+    };
+    byId('scale').onchange = function () { document.documentElement.style.fontSize = this.value + 'px'; place(); };
+    byId('scenario').onchange = function () {
+        selected = null;
+        page = 0;
+        byId('deliver').disabled = lateDelivered || this.value !== 'many';
+        render();
+    };
+    byId('deliver').onclick = function () {
+        lateDelivered = true;
+        this.disabled = true;
+        byId('simulation-status').textContent = 'Late result received · battle started at ' + battleTime(late.time);
+        render();
+    };
+    window.addEventListener('resize',place);
+    window.setInterval(function () {
+        var now = Date.now();
+        // Avoid replacing interactive content unless a rolling-window boundary changed.
+        if (period !== 'current' && eligible(now,period).length !== eligible(previousTick,period).length) { render(); }
+        previousTick = now;
+    },1000);
+    var previousTick = Date.now();
+    render();
+}());
+</script>
+</body>
+</html>

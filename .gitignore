@@ -1,0 +1,34 @@
+# Build output and accepted packages (see dist\SHA256SUMS.txt and docs/STATUS.md)
+/build/
+/dist/
+*.wotmod
+
+# Python and test caches
+__pycache__/
+*.py[co]
+.pytest_cache/
+
+# Logs, locks and recovery files
+*.log
+*.lock
+*.previous
+*.part
+
+# Player data, diagnostic captures and rollback copies (never commit)
+history/
+cache/
+diagnostic/
+capture.json
+activation.json
+activation.json.used
+rollback/
+
+# Third-party rating datasets and research (not redistributable by this project)
+research/
+wn8_expected.json
+wn8exp*.json
+wnx*expected*.json
+wnxexp*.json
+
+# Local tool settings
+.claude/
