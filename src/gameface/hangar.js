@@ -178,6 +178,11 @@ function mount(window, source) {
     panel.style.display = 'none';
     var head = add(panel, 'header', 'dss-head');
     var headText = add(head, 'div', 'dss-head-text');
+    var mark = add(headText, 'span', 'dss-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    add(mark, 'i', 'dss-mark-bar dss-mark-1');
+    add(mark, 'i', 'dss-mark-bar dss-mark-2');
+    add(mark, 'i', 'dss-mark-bar dss-mark-3');
     add(headText, 'b', 'dss-h1', 'SessionStats');
     var headPeriod = add(headText, 'small', 'dss-head-period', 'Current Session');
     var closeButton = button(head, 'dss-close', '×', onClose);
@@ -193,8 +198,15 @@ function mount(window, source) {
     button(confirm, 'dss-confirm-cancel', 'Cancel', cancelReset);
     button(confirm, 'dss-confirm-go', 'Reset session', confirmReset);
     var areaBar = add(panel, 'nav', 'dss-areas');
+    // Each tab carries a small glyph drawn with CSS boxes (no image and no font glyph). The button text stays the label.
     var areaButtons = AREAS.map(function (item) {
-        return {area: item[0], node: button(areaBar, 'dss-area', item[1], function () { chooseArea(item[0]); })};
+        var node = button(areaBar, 'dss-area', item[1], function () { chooseArea(item[0]); });
+        var glyph = add(node, 'span', 'dss-glyph dss-glyph-' + item[0]);
+        glyph.setAttribute('aria-hidden', 'true');
+        add(glyph, 'i', 'dss-g1');
+        add(glyph, 'i', 'dss-g2');
+        add(glyph, 'i', 'dss-g3');
+        return {area: item[0], node: node};
     });
     var toolbar = add(panel, 'div', 'dss-toolbar');
     toolbar.style.display = 'none';
@@ -687,12 +699,12 @@ function mount(window, source) {
         {key: 'average_base_xp', label: 'Avg. base XP', width: 88, align: 'right'}
     ];
     var HISTORY_COLUMNS = [
-        {key: 'time', label: 'Time', width: 104, align: 'left'},
-        {key: 'vehicle', label: 'Vehicle', width: 128, align: 'left'},
-        {key: 'map', label: 'Map', width: 96, align: 'left'},
+        {key: 'time', label: 'Time', width: 120, align: 'left'},
+        {key: 'vehicle', label: 'Vehicle', width: 124, align: 'left'},
+        {key: 'map', label: 'Map', width: 84, align: 'left'},
         {key: 'result', label: 'Result', width: 60, align: 'left'},
         {key: 'damage', label: 'Damage', width: 64, align: 'right'},
-        {key: 'assist', label: 'Assist', width: 60, align: 'right'},
+        {key: 'assist', label: 'Assist', width: 56, align: 'right'},
         {key: 'frags', label: 'Frags', width: 48, align: 'right'},
         {key: 'base_xp', label: 'Base XP', width: 64, align: 'right'},
         {key: 'wn8', label: 'WN8*', width: 56, align: 'right'},
@@ -700,6 +712,15 @@ function mount(window, source) {
     ];
 
     function note(parent, text) { return add(parent, 'p', 'dss-note', text); }
+    function emptyNote(parent, text) { return add(parent, 'p', 'dss-note dss-empty', text); }
+    function sectionTitle(parent, text) { return add(parent, 'p', 'dss-section-title', text); }
+    // A thin share bar. Only drawn for a real percentage; an unavailable value never gets a bar.
+    function meter(parent, percent) {
+        if (!finite(percent)) { return null; }
+        var track = add(parent, 'span', 'dss-meter'), fill = add(track, 'span', 'dss-meter-fill');
+        fill.style.width = Math.max(0, Math.min(100, percent)).toFixed(1) + '%';
+        return track;
+    }
     function cell(row, column, text, className) {
         var node = add(row, 'span', 'dss-cell dss-' + column.align + (className ? ' ' + className : ''), text);
         node.style.width = column.width + 'rem';
@@ -719,24 +740,36 @@ function mount(window, source) {
         });
         return row;
     }
-    // One group of statistics: label above value, four equal cells in one flex row.
+    // One group of statistics: label above value, four equal cards in one flex row. An optional fifth entry is a
+    // percentage drawn as a thin bar under the value.
     function statRow(parent, entries, headline) {
         var row = add(parent, 'div', headline ? 'dss-row dss-stats dss-headline' : 'dss-row dss-stats');
         entries.forEach(function (item) {
             var stat = add(row, 'div', 'dss-stat');
             add(stat, 'span', 'dss-label', item[0]);
             paint(add(stat, 'span', 'dss-value', item[1]), item[3]);
+            if (item[4] !== undefined) { meter(stat, item[4]); }
             if (item[2]) { stat.title = item[2]; }
         });
         return row;
     }
+    // Damage dealt against damage received as one proportional bar. Drawn only when both totals are known.
+    function compareBar(parent, dealt, received) {
+        if (!finite(dealt) || !finite(received) || dealt + received <= 0) { return null; }
+        var track = add(parent, 'div', 'dss-compare');
+        track.setAttribute('aria-label', 'Damage dealt against damage received');
+        var first = add(track, 'span', 'dss-compare-dealt'), second = add(track, 'span', 'dss-compare-received');
+        first.style.width = (100 * dealt / (dealt + received)).toFixed(1) + '%';
+        second.style.width = (100 * received / (dealt + received)).toFixed(1) + '%';
+        return track;
+    }
     function overviewBody(parent, s) {
         var wn8 = s.wn8 || {}, wnx = s.wnx || {}, classes = s.classes || {};
-        if (s.battles === 0) { note(parent, 'No battles in this period.'); }
+        if (s.battles === 0) { emptyNote(parent, 'No battles in this period.'); }
         var wn8Value = ratingValue(wn8), wnxValue = ratingValue(wnx);
         statRow(parent, [
             ['Battles', formatNumber(s.battles)],
-            ['Win rate', formatPercent(s.win_rate), '', classes.win_rate],
+            ['Win rate', formatPercent(s.win_rate), '', classes.win_rate, s.win_rate],
             ['WN8*', formatNumber(wn8Value), wn8Value === null && s.battles > 0 ? 'WN8 unavailable' : '', classes.wn8],
             ['WNX', formatNumber(wnxValue), wnxValue === null ? 'WNX unavailable' : '', classes.wnx]
         ], true);
@@ -750,27 +783,32 @@ function mount(window, source) {
             part.style.width = percentOf(seg[0], s.battles);
             if (palette && palette.results && palette.results[seg[2]]) { part.style.background = palette.results[seg[2]]; }
         });
+        sectionTitle(parent, 'Damage');
         statRow(parent, [
             ['Total damage dealt', formatNumber(s.damage_dealt)],
             ['Total damage received', formatNumber(s.damage_received)],
             ['Average damage', formatNumber(s.average_damage_dealt)],
             ['Damage ratio', formatDecimal(s.damage_ratio), '', classes.damage_ratio]
         ]);
+        compareBar(parent, s.damage_dealt, s.damage_received);
+        sectionTitle(parent, 'Support and frags');
         statRow(parent, [
             ['Assistance', formatNumber(s.assistance_total)],
             ['Combined damage', formatNumber(s.combined_damage)],
             ['Frags', formatNumber(s.kills)],
             ['Average frags', formatDecimal(s.average_kills)]
         ]);
+        sectionTitle(parent, 'Detection and survival');
         statRow(parent, [
             ['Detected', formatNumber(s.spotted)],
             ['Average detected', formatDecimal(s.average_spotted)],
-            ['Survival rate', formatPercent(s.survival_rate)],
+            ['Survival rate', formatPercent(s.survival_rate), '', null, s.survival_rate],
             ['Kill/death', formatDecimal(s.kill_death_ratio), '', classes.kill_death_ratio]
         ]);
+        sectionTitle(parent, 'Accuracy and experience');
         statRow(parent, [
-            ['Hit rate', formatPercent(s.hit_rate)],
-            ['Penetration rate', formatPercent(s.penetration_rate)],
+            ['Hit rate', formatPercent(s.hit_rate), '', null, s.hit_rate],
+            ['Penetration rate', formatPercent(s.penetration_rate), '', null, s.penetration_rate],
             ['Base XP', formatNumber(s.base_xp)],
             ['Average base XP', formatNumber(s.average_base_xp)]
         ]);
@@ -800,15 +838,16 @@ function mount(window, source) {
         var list = add(parent, 'div', 'dss-list');
         list.setAttribute('aria-label', 'Vehicle statistics');
         headerRow(list, VEHICLE_COLUMNS, true);
-        page.items.forEach(function (item) {
+        page.items.forEach(function (item, index) {
             var v = item.vehicle || {}, s = item.summary || {}, id = v.vehicle_id, classes = s.classes || {};
-            var row = add(list, 'div', 'dss-row dss-row-body');
+            var row = add(list, 'div', 'dss-row dss-row-body' + (index % 2 ? ' dss-row-alt' : ''));
             row.addEventListener('click', function () { openVehicle(id); });
             var nameCell = cell(row, VEHICLE_COLUMNS[0], '', 'dss-name');
-            button(nameCell, 'dss-vehicle', vehicleLabel(v, id), function (event) {
+            var nameButton = button(nameCell, 'dss-vehicle', vehicleLabel(v, id), function (event) {
                 if (event && event.stopPropagation) { event.stopPropagation(); }
                 openVehicle(id);
             });
+            nameButton.title = vehicleLabel(v, id);   // long names are clipped in the row; the full name stays reachable
             if (!v.name) { add(nameCell, 'span', 'dss-muted', ' metadata unavailable'); }
             cell(row, VEHICLE_COLUMNS[1], tierText(v.tier), 'dss-gold');
             cell(row, VEHICLE_COLUMNS[2], formatNumber(s.battles));
@@ -841,12 +880,16 @@ function mount(window, source) {
         var list = add(parent, 'div', 'dss-list');
         list.setAttribute('aria-label', 'Battle history');
         headerRow(list, HISTORY_COLUMNS, false);
-        page.items.forEach(function (item) {
-            var v = item.vehicle || {}, row = add(list, 'div', 'dss-row dss-row-body');
+        page.items.forEach(function (item, index) {
+            var v = item.vehicle || {};
+            var known = item.result === 'victory' || item.result === 'defeat' || item.result === 'draw';
+            var row = add(list, 'div', 'dss-row dss-row-body' + (index % 2 ? ' dss-row-alt' : '') +
+                (known ? ' dss-res-' + item.result : ''));
             cell(row, HISTORY_COLUMNS[0], formatTime(item.battle_started_at));
-            cell(row, HISTORY_COLUMNS[1], vehicleLabel(v, item.vehicle_id));
+            cell(row, HISTORY_COLUMNS[1], vehicleLabel(v, item.vehicle_id)).title = vehicleLabel(v, item.vehicle_id);
             cell(row, HISTORY_COLUMNS[2], item.map_name || DASH);
-            paintResult(cell(row, HISTORY_COLUMNS[3], resultLabel(item.result), resultClass(item.result)), item.result);
+            paintResult(cell(row, HISTORY_COLUMNS[3], resultLabel(item.result),
+                (resultClass(item.result) + ' dss-pill').trim()), item.result);
             cell(row, HISTORY_COLUMNS[4], formatNumber(item.damage_dealt));
             cell(row, HISTORY_COLUMNS[5], formatNumber(item.assistance_total));
             cell(row, HISTORY_COLUMNS[6], formatNumber(item.kills));
@@ -869,7 +912,7 @@ function mount(window, source) {
         {key: 'matched', label: 'Matched', width: 72, align: 'right'}
     ];
     var FINANCE_BATTLE_COLUMNS = [
-        {key: 'time', label: 'Time', width: 104, align: 'left'},
+        {key: 'time', label: 'Time', width: 120, align: 'left'},
         {key: 'vehicle', label: 'Vehicle', width: 128, align: 'left'},
         {key: 'gross', label: 'Gross', width: 72, align: 'right'},
         {key: 'expenses', label: 'Expenses', width: 80, align: 'right'},
@@ -914,7 +957,10 @@ function mount(window, source) {
             ['Average net', creditText(s.average_net), 'Average over battles with a net value', 'signed', s.average_net]
         ];
         values.forEach(function (item) {
-            var stat = add(row, 'div', 'dss-stat');
+            // The net card carries a green or red top accent only when its value is a real non-zero credit amount.
+            var tone = item[3] === 'signed' && finite(item[4]) && item[4] !== 0 ?
+                (item[4] > 0 ? ' dss-stat-net-up' : ' dss-stat-net-down') : '';
+            var stat = add(row, 'div', 'dss-stat' + tone);
             add(stat, 'span', 'dss-label', item[0]);
             var node = add(stat, 'span', 'dss-value', item[1]);
             financeTone(node, item[4], item[3]);
@@ -931,8 +977,9 @@ function mount(window, source) {
             ['Break-even', hasNet ? formatNumber(s.break_even_battles) : DASH, 'Battles with zero net', 'neutral', hasNet ? s.break_even_battles : null],
             ['Reserve (not in net)', creditText(reserve.value), 'Informational reserve credits; never subtracted from net', 'neutral', reserve.value]
         ];
-        counts.forEach(function (item) {
-            var stat = add(row, 'div', 'dss-stat');
+        counts.forEach(function (item, index) {
+            // The reserve card is visually separate: it is informational and never part of net.
+            var stat = add(row, 'div', index === 3 ? 'dss-stat dss-stat-reserve' : 'dss-stat');
             add(stat, 'span', 'dss-label', item[0]);
             var node = add(stat, 'span', 'dss-value', item[1]);
             financeTone(node, item[4], item[3]);
@@ -942,6 +989,13 @@ function mount(window, source) {
     }
     function financeCoverage(parent, s) {
         var total = s.battles, matched = s.matched || {}, gross = s.gross || {}, net = s.net || {};
+        sectionTitle(parent, 'Coverage');
+        if (finite(total) && total > 0 && finite(matched.battles)) {
+            var line = add(parent, 'div', 'dss-coverage');
+            add(line, 'span', 'dss-coverage-text', 'Matched ' + ofText(matched.battles, total));
+            var track = add(line, 'span', 'dss-coverage-track'), fill = add(track, 'span', 'dss-coverage-fill');
+            fill.style.width = Math.max(0, Math.min(100, 100 * matched.battles / total)).toFixed(1) + '%';
+        }
         note(parent, 'Coverage: gross ' + ofText(gross.eligible_battles, total) + ' battles · net ' +
             ofText(net.eligible_battles, total) + ' · matched ' + ofText(matched.battles, total) +
             ' (gross, expenses and net on the same battles)');
@@ -963,7 +1017,8 @@ function mount(window, source) {
             var metric = expenses[EXPENSE_ROWS[i][0]] || {};
             if (finite(metric.value) && metric.value > largest) { largest = metric.value; }
         }
-        add(parent, 'p', 'dss-muted', 'Expense breakdown (verified expenses only; bars scaled to the largest)');
+        sectionTitle(parent, 'Expense breakdown');
+        add(parent, 'p', 'dss-muted', 'Verified expenses only; bars are scaled to the largest.');
         EXPENSE_ROWS.forEach(function (item) {
             var metric = expenses[item[0]] || {}, row = add(parent, 'div', 'dss-row dss-expense');
             add(row, 'span', 'dss-expense-label', item[1]);
@@ -979,7 +1034,8 @@ function mount(window, source) {
     }
     function financeVehicles(parent, vehicles, s) {
         var items = vehicles.items || [], total = finite(vehicles.total) ? vehicles.total : items.length;
-        add(parent, 'p', 'dss-muted', 'Vehicle profitability · matched totals per vehicle');
+        sectionTitle(parent, 'Vehicle profitability');
+        add(parent, 'p', 'dss-muted', 'Matched totals per vehicle.');
         if (items.length === 0) { note(parent, 'No vehicles in this period.'); return; }
         var list = add(parent, 'div', 'dss-list');
         list.setAttribute('aria-label', 'Vehicle profitability');
@@ -1008,6 +1064,7 @@ function mount(window, source) {
         }
     }
     function financeBattles(parent, page, names) {
+        sectionTitle(parent, 'Battle details');
         if (page.total === 0) { note(parent, 'No battles in this period.'); return; }
         var list = add(parent, 'div', 'dss-list');
         list.setAttribute('aria-label', 'Battle financial details');
@@ -1037,7 +1094,7 @@ function mount(window, source) {
         (vehicles.items || []).forEach(function (item) {
             if (item.vehicle && item.vehicle.vehicle_id) { names[item.vehicle.vehicle_id] = vehicleLabel(item.vehicle, item.vehicle.vehicle_id); }
         });
-        if (!s.battles) { note(parent, 'No battles in this period.'); }
+        if (!s.battles) { emptyNote(parent, 'No battles in this period.'); }
         financeHeadline(parent, s);
         financeCounts(parent, s);
         financeCoverage(parent, s);
@@ -1107,6 +1164,7 @@ function mount(window, source) {
         clear(content);
         clear(pagerBar);
         if (panelOpen) { buildContent(wanted); }
+        pagerBar.style.display = pagerBar.firstChild ? 'flex' : 'none';   // no empty band on views without paging
         placePanel();
     }
 

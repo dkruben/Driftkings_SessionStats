@@ -1340,6 +1340,106 @@ test('finance: switching back to Overview keeps the overview request shape', asy
     assert.deepEqual(last(h).args, { period: 'current' });
 });
 
+// ---- Phase 14A: modern presentation. These cover structure and classes only; Python values and requests are
+// exercised above and must not change.
+function statCard(h, label) {
+    const found = queryAll(h.doc.body, '.dss-stat').filter(stat => stat.children[0] && stat.children[0].textContent === label);
+    assert.ok(found.length > 0, 'no statistic ' + label);
+    return found[0];
+}
+function hasClass(node, name) { return (' ' + node.className + ' ').indexOf(' ' + name + ' ') >= 0; }
+
+test('modern chrome: brand mark in the header and a glyph in every area tab without changing the tab labels', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    assert.equal(nodesWith(h, 'dss-mark').length, 1, 'one brand mark');
+    assert.equal(nodesWith(h, 'dss-mark-bar').length, 3, 'three bars');
+    const areas = nodesWith(h, 'dss-area');
+    assert.deepEqual(areas.map(node => node.textContent), ['Overview', 'Vehicles', 'History', 'Finance']);
+    areas.forEach(node => assert.equal(node.children.filter(child => hasClass(child, 'dss-glyph')).length, 1, node.textContent + ' glyph'));
+});
+
+test('modern overview: meters and the damage comparison are drawn only from finite values and stay in range', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const fills = nodesWith(h, 'dss-meter-fill').map(node => node.style.width);
+    assert.ok(fills.length >= 1, 'at least the win-rate meter');
+    fills.forEach(width => { const n = parseFloat(width); assert.ok(n >= 0 && n <= 100, 'meter width ' + width); });
+    assert.ok(fills.indexOf('25.0%') >= 0, 'win rate 25 draws a 25.0% meter');
+    assert.equal(nodesWith(h, 'dss-compare').length, 1, 'damage comparison present with both totals');
+    assert.ok(nodesWith(h, 'dss-section-title').length >= 2, 'overview is grouped into titled sections');
+});
+
+test('modern overview: missing percentages draw no meter and no comparison, never an empty bar', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: null, survival_rate: null,
+        hit_rate: null, penetration_rate: null, damage_dealt: null, damage_received: null })));
+    assert.equal(nodesWith(h, 'dss-meter-fill').length, 0);
+    assert.equal(nodesWith(h, 'dss-compare').length, 0);
+    const text = textOf(content(h));
+    assert.ok(text.indexOf('NaN') < 0 && text.indexOf('undefined') < 0);
+});
+
+test('modern lists: vehicle and history rows alternate, and history rows carry the result class and a result pill', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('1', 'A', 1), vehicleItem('2', 'B', 1), vehicleItem('3', 'C', 1)], 3, 0, null));
+    const bodies = nodesWith(h, 'dss-row-body');
+    assert.equal(bodies.length, 3);
+    assert.deepEqual(bodies.map(node => hasClass(node, 'dss-row-alt')), [false, true, false]);
+    clickNode(nodeByText(h, 'dss-area', 'History'));
+    const item = result => ({ arena_id: result, vehicle_id: '1', battle_started_at: 1796007148, map_name: 'Ruinberg',
+        result, damage_dealt: 1, assistance_total: 0, kills: 0, base_xp: 1, wn8: { value: null }, wnx: { value: null },
+        vehicle: { name: 'LongVehicleNameThatDoesNotFit' } });
+    h.respond(last(h), pageValue([item('victory'), item('defeat'), item('draw'), item('unexpected')], 4, 0, null));
+    const rows = nodesWith(h, 'dss-row-body');
+    assert.deepEqual(rows.map(node => hasClass(node, 'dss-res-victory') || hasClass(node, 'dss-res-defeat') || hasClass(node, 'dss-res-draw')),
+        [true, true, true, false], 'an unknown result gets no stripe class');
+    assert.equal(nodesWith(h, 'dss-pill').length, 4, 'each row has a result pill');
+});
+
+test('modern finance: the net card is tinted only for a finite non-zero net, and unavailable is never tinted', async () => {
+    const cases = [[-1200, 'dss-stat-net-down'], [500, 'dss-stat-net-up'], [0, null], [null, null]];
+    for (const item of cases) {
+        const net = item[0];
+        const value = finValue(finSummary({ net: finMetric(net, net === null ? 0 : 1, 1), average_net: net }),
+            { palette: true, items: [finItem({ effective_net: net, calculated_net: net })] });
+        const h = await openFinance(value);
+        const card = statCard(h, 'Net profit or loss');
+        ['dss-stat-net-down', 'dss-stat-net-up'].forEach(name =>
+            assert.equal(hasClass(card, name), name === item[1], 'net ' + net + ' class ' + name));
+    }
+});
+
+test('modern finance: reserve is a visually separate card and partial coverage is shown as a matched meter', async () => {
+    const h = await openFinance(finValue(null, { palette: true }));
+    assert.ok(hasClass(statCard(h, 'Reserve (not in net)'), 'dss-stat-reserve'));
+    assert.ok(nodesWith(h, 'dss-section-title').some(node => node.textContent === 'Coverage'));
+    const fills = nodesWith(h, 'dss-coverage-fill');
+    assert.equal(fills.length, 1, 'matched coverage bar');
+    const width = parseFloat(fills[0].style.width);
+    assert.ok(width >= 0 && width <= 100, 'coverage bar stays within its track: ' + fills[0].style.width);
+});
+
+test('modern layout: the paging band is hidden where there is no paging, and the css keeps the identity tokens', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    assert.equal(h.doc.querySelector('.dss-pagerbar').style.display, 'none', 'overview has no paging band');
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    h.respond(last(h), pageValue([vehicleItem('1', 'A', 1)], 1, 0, null));
+    assert.equal(h.doc.querySelector('.dss-pagerbar').style.display, 'flex', 'a list shows its paging band');
+    const css = panelCss();
+    ['.dss-stat', '.dss-meter', '.dss-pill', '.dss-section-title', '.dss-row-alt', '.dss-glyph'].forEach(selector =>
+        assert.ok(ruleBody(css, selector).length > 0, selector + ' has a rule'));
+    ['.dss-meter', '.dss-pill', '.dss-section-title'].forEach(selector =>
+        assert.ok(ruleBody(css, selector).indexOf('px') < 0, selector + ' sizes in rem only'));
+});
+
 async function run() {
     let failures = 0;
     for (const item of tests) {
