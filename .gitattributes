@@ -1,0 +1,5 @@
+# Gameface sources are assembled by tools/build_wotmod.py, which normalises line endings; keep checkouts LF so the
+# fragments are identical on every machine.
+src/gameface/**/*.js  text eol=lf
+src/gameface/**/*.css text eol=lf
+src/gameface/*.json   text eol=lf

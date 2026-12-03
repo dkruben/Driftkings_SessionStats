@@ -6,6 +6,10 @@ meta.xml at the archive root, Python 2.7 bytecode under res/scripts/client, Game
 under res/gui, and stored (uncompressed) ZIP entries. The script never installs anything.
 
 Sources: src/python (mirrors res/scripts/client) and src/gameface. The explicit inventory below is the runtime contract.
+The Gameface runtime files hangar.js and widget.css are assembled from the ordered fragment lists in GAMEFACE_ASSEMBLY.
+
+Assemble the Gameface files only (Python 2.7 or 3; the harness and the preview use the same code):
+    python tools\\build_wotmod.py assemble --output-dir build\\gameface
 
 Build (refuses to overwrite an existing package; the default output is build\\<version>):
     py -2.7 tools\\build_wotmod.py build --version 0.1.0-alpha.11
@@ -35,9 +39,41 @@ SRC_GAMEFACE = os.path.join(PROJECT, 'src', 'gameface')
 # change. Python sources mirror 'scripts/client/' under src/python; Gameface sources are flat under src/gameface.
 PY_ARCHIVE_PREFIX = 'scripts/client/'
 GUI_SOURCES = {
-    'gui/gameface/mods/driftkings_sessionstats/hangar.js': 'hangar.js',
-    'gui/gameface/mods/driftkings_sessionstats/widget.css': 'widget.css',
     'gui/gen_resources/driftkings.sessionstats.json': 'driftkings.sessionstats.json',
+}
+# Gameface sources are assembled, not copied: each runtime file is the verbatim concatenation of an explicit, ordered list
+# of fragments under src/gameface. The renderer keeps all instance state in the closure of mount(), which spans the
+# fragments from core/shell.js to core/lifecycle.js, so the fragments are source files, not independent modules, and the
+# order below is the order of the runtime file. Fragments are joined with no separator (text is normalised to LF).
+GAMEFACE_ARCHIVE = 'gui/gameface/mods/driftkings_sessionstats/'
+GAMEFACE_ASSEMBLY = {
+    GAMEFACE_ARCHIVE + 'hangar.js': (
+        'core/constants.js',        # header comment, constants and tables
+        'core/layout.js',           # numeric guard and passive anchor measurement (module scope)
+        'core/format.js',           # number, time and label formatting (module scope)
+        'core/transport.js',        # payload parsing and shape check, runtime asset loading (module scope)
+        'core/shell.js',            # opens mount(): DOM helpers, widget card and panel skeleton, instance state
+        'core/placement.js',        # anchor visibility, retry, panel placement, layout scheduling
+        'components/card.js',       # widget card rendering and classification painting
+        'core/requests.js',         # single-flight requests, timeouts and response handlers
+        'core/interaction.js',      # model inspection and user control handlers
+        'components/metrics.js',    # column tables, cells, headers, metric cards, meters, comparison bar
+        'views/overview.js',        # Overview body
+        'components/lists.js',      # list labels and pagination
+        'views/vehicles.js',        # Vehicles list and vehicle detail
+        'views/history.js',         # History list
+        'views/finance.js',         # Finance view
+        'core/panel.js',            # panel content orchestration and footer
+        'core/lifecycle.js',        # dispose, observers and mount() return (closes mount())
+        'hangar.js',                # native plugin entry: export default with the async plugin lifecycle
+    ),
+    GAMEFACE_ARCHIVE + 'widget.css': (
+        'styles/base.css',          # font faces
+        'styles/card.css',          # hangar entry card
+        'styles/layout.css',        # panel frame, bands and the scroll region
+        'styles/components.css',    # header, controls, tabs, rows, metric cards, bars, pagination, footer
+        'styles/views.css',         # Finance view
+    ),
 }
 
 # Explicit inventory. Anything outside these lists is not packaged. Every package needs its __init__ (compiled to
@@ -116,6 +152,67 @@ def meta_xml(version):
             '<author>Driftkings</author></root>') % (version, DESCRIPTION)
 
 
+def gameface_inventory_problems(root=None):
+    """Problems with the fragment inventory: duplicates, missing files, and sources that are not listed."""
+    root = root or SRC_GAMEFACE
+    listed = []
+    for rel in sorted(GAMEFACE_ASSEMBLY):
+        listed.extend(GAMEFACE_ASSEMBLY[rel])
+    problems = ['duplicate fragment: ' + name for name in sorted(set(n for n in listed if listed.count(n) > 1))]
+    problems.extend('missing fragment: ' + name for name in listed
+                    if not os.path.isfile(os.path.join(root, *name.split('/'))))
+    on_disk = set()
+    for folder, _dirs, files in os.walk(root):
+        for name in files:
+            if name.endswith(('.js', '.css')):
+                on_disk.add(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, '/'))
+    problems.extend('fragment not in the inventory: ' + name for name in sorted(on_disk - set(listed)))
+    return problems
+
+
+def assemble_gameface(rel, root=None):
+    """Bytes of one assembled Gameface runtime file: the listed fragments, in order, LF-normalised, joined verbatim."""
+    root = root or SRC_GAMEFACE
+    if rel not in GAMEFACE_ASSEMBLY:
+        fail('no Gameface assembly for archive path: ' + rel)
+    problems = gameface_inventory_problems(root)
+    if problems:
+        fail('Gameface source inventory: ' + '; '.join(problems))
+    parts = []
+    for name in GAMEFACE_ASSEMBLY[rel]:
+        with open(os.path.join(root, *name.split('/')), 'rb') as handle:
+            data = handle.read()
+        if data.startswith(b'\xef\xbb\xbf'):
+            fail('byte order mark in fragment: ' + name)
+        data = data.replace(b'\r\n', b'\n')
+        if b'\r' in data:
+            fail('stray carriage return in fragment: ' + name)
+        data.decode('utf-8')
+        parts.append(data)
+    return b''.join(parts)
+
+
+def gui_asset_bytes(rel):
+    if rel in GAMEFACE_ASSEMBLY:
+        return assemble_gameface(rel)
+    with open(source_path(rel), 'rb') as handle:
+        return handle.read()
+
+
+def assemble_to(output_dir):
+    """Writes the assembled runtime files (flat names) for the Node harness and the offline preview."""
+    output_dir = os.path.abspath(output_dir)
+    if not os.path.isdir(output_dir):
+        os.makedirs(output_dir)
+    for rel in sorted(GAMEFACE_ASSEMBLY):
+        data = assemble_gameface(rel)
+        target = os.path.join(output_dir, rel.rsplit('/', 1)[1])
+        with open(target, 'wb') as handle:
+            handle.write(data)
+        print('assembled %s  %d bytes  sha256 %s' % (target, len(data), hashlib.sha256(data).hexdigest()))
+    return output_dir
+
+
 def source_path(rel):
     if rel in GUI_SOURCES:
         path = os.path.join(SRC_GAMEFACE, GUI_SOURCES[rel])
@@ -158,8 +255,7 @@ def build(version, output_dir):
             with open(compiled, 'rb') as handle:
                 entries.append(('res/' + rel[:-3] + '.pyc', handle.read()))
         for rel in GUI_ASSETS:
-            with open(source_path(rel), 'rb') as handle:
-                entries.append(('res/' + rel, handle.read()))
+            entries.append(('res/' + rel, gui_asset_bytes(rel)))
         generated = os.path.join(tmp, 'colors_default.py')
         with open(generated, 'wb') as handle:
             handle.write(generated_module_source())
@@ -176,10 +272,10 @@ def build(version, output_dir):
             archive.writestr(name, data)
     os.rename(part, target)
     print('built ' + target)
-    return verify(version, target)
+    return verify(version, target, compare_sources=True)
 
 
-def verify(version, package):
+def verify(version, package, compare_sources=False):
     check_interpreter()
     package = os.path.abspath(package)
     if not os.path.isfile(package):
@@ -210,6 +306,10 @@ def verify(version, package):
             problems.append('hangar.js stylesheet path mismatch')
         if b'coui://gui/gameface/mods/dgi/dgi_runtime.js' not in script:
             problems.append('hangar.js DGI runtime path missing')
+        if compare_sources:
+            for rel in sorted(GAMEFACE_ASSEMBLY):
+                if archive.read('res/' + rel) != assemble_gameface(rel):
+                    problems.append('packaged file differs from the assembled sources: ' + rel)
     if problems:
         for problem in problems:
             print('FAIL: ' + problem)
@@ -272,11 +372,18 @@ def main(argv):
     verify_cmd = sub.add_parser('verify')
     verify_cmd.add_argument('--version', required=True)
     verify_cmd.add_argument('--package', required=True)
+    verify_cmd.add_argument('--compare-sources', action='store_true',
+                            help='also require the packaged Gameface files to equal the assembled sources')
+    assemble_cmd = sub.add_parser('assemble', help='write the assembled Gameface files (hangar.js, widget.css); '
+                                                   'used by the harness and the preview; runs on Python 2.7 or 3')
+    assemble_cmd.add_argument('--output-dir', default=None, help='default: build\\gameface under the project')
     args = parser.parse_args(argv)
     if args.command == 'build':
         build(args.version, args.output_dir or os.path.join(PROJECT, 'build', args.version))
     elif args.command == 'verify':
-        verify(args.version, args.package)
+        verify(args.version, args.package, args.compare_sources)
+    elif args.command == 'assemble':
+        assemble_to(args.output_dir or os.path.join(PROJECT, 'build', 'gameface'))
     else:
         parser.print_help()
         return 2

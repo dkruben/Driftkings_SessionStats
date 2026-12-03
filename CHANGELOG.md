@@ -5,6 +5,11 @@ Established history only. Packages are named `0.1.0-alpha.N[-suffix]`; older can
 
 ## Unreleased
 
+- Gameface source organisation (Phase 14B): `hangar.js` and `widget.css` are split into fragments under `src/gameface/{core,components,views,styles}`
+  and assembled by `tools/build_wotmod.py` (`GAMEFACE_ASSEMBLY`, `assemble` command). The assembled runtime files are byte-identical
+  to Phase 14A; the package build, the harness and the offline preview consume the same assembly. New
+  `tests/test_gameface_assembly.py`. No visual or behavioural change.
+
 - Internal package refactoring (Phase 13C): `driftkings_sessionstats` is split into `core`, `data`, `native`, `statistics`, `view`
   and `color_scale` (`statistics.py` became `statistics/metrics.py`, `color_scale.py` became `color_scale/scale.py`, the logger moved
   to `core/log.py` with the same name). No functional change. The build inventory lists every package `__init__`, the archive

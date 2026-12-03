@@ -6,14 +6,21 @@
   (`dist\alpha.10-finance.1\`). Rollback: `0.1.0-alpha.9-finance.1`, SHA-256 `3612965569cf0cd7dfc2c6c7e8380ff0d38762c14948305378c1b2156b0f70de`.
 - Installed on NA and EU clients under `mods\2.4.2.1` (World of Tanks 2.4.2.1).
 - Phase 13B reorganised the repository without functional change (structurally equivalent to the accepted package).
-- Phase 14A (commit `7cb4c16`, on the public remote `main`): the modern Gameface UI (`hangar.js`, `widget.css`) is implemented
-  and previewed offline only. **It is not part of the accepted package and has not been built into any candidate; the owner has not
-  approved it visually.** Harness: 85 tests (78 preserved plus 7 presentation tests).
-- Phase 13C (local branch `refactor/13c-internal-packages`, not pushed): the Python package is split into `core`, `data`,
-  `native`, `statistics`, `view` and `color_scale` with no functional change. Verified by 328 Python 2.7 tests, 328 Python 3
-  tests (the original 316 plus 12 package tests each) and the 85 harness tests, and by an isolated, unpromoted verification
-  package (33 entries, 27 modules imported from the archive, embedded colour defaults equal to the source JSON). Internal archive
-  paths changed, so bytecode equivalence with alpha.10 is not claimed. The game was not launched and nothing was installed.
+- Phase 14A (commit `7cb4c16`): the modern Gameface UI is implemented and previewed offline (Chromium, not Gameface). It was
+  included in one isolated verification package built during Phase 13C (`0.1.0-alpha.11-finance.1`, SHA-256
+  `5ee5a670b09023312a5b8ca7bf8831db57b00103aa80948e68bd99d16b27ff63`, in `E:\DK_TMP\SessionStats\verify-phase13c`). **That package
+  is not an accepted candidate and was never installed or run in the game; the owner has not approved the UI visually.** The
+  accepted package remains alpha.10, which predates the modern UI.
+- Phase 13C (merged and pushed: `main` and `origin/main` are at `ace26dc`, the branch `refactor/13c-internal-packages` is kept):
+  the Python package is split into `core`, `data`, `native`, `statistics`, `view` and `color_scale` with no functional change.
+  Verified by 328 Python 2.7 tests, 328 Python 3 tests and the 85 harness tests, and by the isolated verification package
+  above (33 entries, 27 modules imported from the archive, embedded colour defaults equal to the source JSON). Internal archive
+  paths changed, so bytecode equivalence with alpha.10 is not claimed.
+- Phase 14B (local branch `refactor/14b-gameface-source`, not pushed): the Gameface sources are organised into fragments under
+  `src/gameface` and assembled by `tools/build_wotmod.py` into the unchanged runtime files. The assembled `hangar.js` and
+  `widget.css` are byte-identical to the Phase 14A files (SHA-256 `a6ceae45…368f`, `fe1c20fc…a063`), the offline preview HTML is
+  byte-identical and ten preview renders are pixel-identical. 343 tests per Python run and 85 harness tests pass. No
+  package was built for release, nothing was installed and the game was not launched.
 
 ## Validated
 
@@ -46,7 +53,8 @@
 
 ## Next
 
-Owner visual approval of the Phase 14A UI, then premium Modern UI refinement. Progression is not started.
-The new package layout and the 14A UI have never run in the game: the first candidate built from them needs a runtime check
-(entry import, UI mount, one recorded battle) before it can replace alpha.10.
+Owner review of Phase 14B, then owner visual approval of the Phase 14A UI and the premium visual design and dedicated icons
+(not started). Progression is not started.
+The new Python package layout and the 14A UI have never run in the game: the first candidate built from them needs a runtime
+check (entry import, UI mount, one recorded battle) before it can replace alpha.10.
 Historical validation evidence: `E:\DK_Archive\SessionStats\evidence\` (see `docs/ARCHIVE_INDEX.md`).

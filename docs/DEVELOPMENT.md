@@ -9,10 +9,26 @@ Run everything from the repository root in PowerShell.
 tools\test.ps1
 ```
 
-Runs the full unittest discovery on Python 2.7 and Python 3 (`PYTHONPATH=src\python`; 328 tests each since Phase 13C) and the
-85-test Gameface harness (`node tests\test_hangar_harness.js`). `tests\test_packages.py` checks the package tree, imports every
-module alone in a fresh interpreter, the shared logger, the lazy storage imports, the layer rules and the build inventory.
+Runs the full unittest discovery on Python 2.7 and Python 3 (`PYTHONPATH=src\python`; 343 tests each since Phase 14B) and the
+85-test Gameface harness (`node tests\test_hangar_harness.js`, which needs a `python` or `py` on the PATH, or `DSS_PYTHON`, to
+assemble the Gameface sources). `tests\test_packages.py` checks the package tree, imports every module alone in a fresh
+interpreter, the shared logger, the lazy storage imports, the layer rules and the build inventory.
+`tests\test_gameface_assembly.py` checks the Gameface fragment inventory, the runtime order, line-ending independence and that the
+assembled files equal the pinned Phase 14A bytes (update the pin deliberately when a phase changes the Gameface output).
 Tests use synthetic data and temporary directories only.
+
+## Gameface sources
+
+Edit the fragments under `src/gameface`; never edit or commit an assembled file. Assemble the two runtime files (Python 2.7 or 3):
+
+```powershell
+python tools\build_wotmod.py assemble --output-dir build\gameface     # writes hangar.js and widget.css
+```
+
+The package build, the Node harness and `prototype\build_ui_preview.py` all call the same assembler. A new fragment must be added
+to `GAMEFACE_ASSEMBLY` at the right position (the position is the runtime order); the build and `test_gameface_assembly.py` fail
+for a fragment that is missing, duplicated or unlisted. `.gitattributes` keeps the fragments LF; the assembler normalises anyway.
+To check a refactor, compare the SHA-256 of the assembled files with the previous phase's output (the pin in the test).
 A `Storage path validation failed` log line during the run comes from a negative test and is expected.
 
 ## Build a candidate
@@ -23,7 +39,8 @@ py -2.7 tools\build_wotmod.py build --version 0.1.0-alpha.11-finance.1
 
 Writes `build\<version>\net.driftkings.sessionstats.wotmod`, then verifies it (exact inventory, ZIP CRC, version, DGI paths,
 import check). The import check imports every production package and module from the archive and proves the colour defaults come
-from the embedded `color_scale.colors_default` module and equal the source JSON. It refuses to overwrite an existing package. Versions follow `0.1.0-alpha.N[-widget|ui|compat|storage|finance.N]`.
+from the embedded `color_scale.colors_default` module and equal the source JSON, and the packaged `hangar.js` and `widget.css`
+must equal the assembled sources. It refuses to overwrite an existing package. Versions follow `0.1.0-alpha.N[-widget|ui|compat|storage|finance.N]`.
 Verify an existing package: `py -2.7 tools\build_wotmod.py verify --version <v> --package <path>`.
 
 To check a refactor, build into a temporary directory (for example `E:\DK_TMP\SessionStats\<name>`), never into `dist\`.

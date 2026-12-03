@@ -1,0 +1,55 @@
+/* Card: the Hangar mission-card proportions. Sized in em from the root font size set by hangar.js. Validated.
+ * Phase 14A keeps the geometry and only refines the surface (graphite, metallic orange icon). */
+.dss-widget {
+    display: none;
+    position: fixed;
+    z-index: 20;
+    align-items: center;
+    box-sizing: border-box;
+    height: 64em;
+    padding: 0 11em;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(17, 18, 18, .35);
+    color: #eae6d8;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.dss-widget:hover { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .07); }
+.dss-widget.dss-open { border-color: rgba(217, 130, 25, .7); background: rgba(255, 255, 255, .07); }
+.dss-icon { position: relative; flex: 0 0 36em; width: 36em; height: 26em; }
+.dss-bar { position: absolute; bottom: 0; width: 7em; background: linear-gradient(180deg, #f0a53c, #b8691a); }
+.dss-bar-1 { left: 2em; height: 10em; }
+.dss-bar-2 { left: 14em; height: 18em; }
+.dss-bar-3 { left: 26em; height: 26em; }
+.dss-main { flex: 1 1 auto; min-width: 0; }
+.dss-title { display: block; font-size: 18em; line-height: 1.12; font-weight: 400; }
+.dss-widget small { display: block; font-size: 13em; line-height: 1.2; color: #A5A59B; }
+.dss-score { padding-left: 6em; text-align: right; white-space: nowrap; }
+.dss-rating { font-size: 19em; font-weight: 700; line-height: 1; color: #e4a353; }
+/* Points left while closed (the panel opens to the left), right while open. */
+.dss-caret {
+    margin-left: 8em;
+    width: 0;
+    height: 0;
+    border-right: 5em solid rgba(234, 230, 216, .65);
+    border-top: 4em solid transparent;
+    border-bottom: 4em solid transparent;
+}
+.dss-widget.dss-open .dss-caret {
+    border-right: 0;
+    border-left: 5em solid rgba(234, 230, 216, .85);
+}
+.dss-retry {
+    display: none;
+    margin-left: .55em;
+    padding: .3em .45em;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 12em;
+    color: #eae6d8;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .04);
+    cursor: pointer;
+}
+.dss-retry:hover { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); }
+

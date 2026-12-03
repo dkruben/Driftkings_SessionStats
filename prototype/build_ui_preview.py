@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Builds prototype/ui_preview.html: an offline preview of the SessionStats panel (Phase 14A).
 
-The page runs the real src/gameface/hangar.js and widget.css against a scripted stand-in for DGI. The data is
+The page runs the real Gameface runtime files, assembled from src/gameface by tools/build_wotmod.py (the same assembly as
+the package build and the harness), against a scripted stand-in for DGI. The data is
 produced by the real Python read side (UIDataProvider over a temporary store with synthetic battles), so the payload
 shapes, ratings, colour classes and finance values are exactly what the game would send. Nothing here is player data.
 
@@ -24,7 +25,9 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'python'))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
+import build_wotmod  # noqa: E402
 from driftkings_sessionstats.view import dgi_ui
 from driftkings_sessionstats.data import storage  # noqa: E402
 from driftkings_sessionstats.core.collector import BattleCollector  # noqa: E402
@@ -339,10 +342,9 @@ def build():
     scenarios = {}
     for name in ('many', 'one', 'empty', 'negative', 'large'):
         scenarios[name] = collect(name)
-    with io.open(os.path.join(ROOT, 'src', 'gameface', 'hangar.js'), encoding='utf-8') as stream:
-        script = stream.read()
-    with io.open(os.path.join(ROOT, 'src', 'gameface', 'widget.css'), encoding='utf-8') as stream:
-        css = stream.read()
+    # The same assembled runtime files as the package build and the harness (tools/build_wotmod.py).
+    script = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'hangar.js').decode('utf-8')
+    css = build_wotmod.assemble_gameface(build_wotmod.GAMEFACE_ARCHIVE + 'widget.css').decode('utf-8')
     # The renderer is shipped as a module with `export default`; the preview needs the plugin object and a stylesheet
     # URL it can load outside the game, and nothing else is changed.
     assert script.count('export default {') == 1

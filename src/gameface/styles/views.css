@@ -1,0 +1,14 @@
+/* Finance (Phase 10D, restyled in 14A): net card accent, separate reserve card, expense bars scaled to the largest
+ * verified expense. */
+.dss-stat-net-up { border-top-color: #779a51; }
+.dss-stat-net-down { border-top-color: #a65348; }
+.dss-stat-reserve { border: 1px dashed rgba(255, 255, 255, .20); background: transparent; }
+.dss-expense { height: 24rem; margin: 3rem 0; }
+.dss-expense-label { flex: 0 0 auto; width: 96rem; font-size: 12rem; line-height: 20rem; color: #A5A59B; }
+.dss-expense-value { flex: 0 0 auto; width: 96rem; font-size: 13rem; line-height: 20rem; text-align: right; padding-right: 10rem; }
+.dss-fin-track { flex: 1 1 0; min-width: 0; height: 8rem; margin: 0 10rem; border-radius: 4rem; background: rgba(255, 255, 255, .08); }
+.dss-fin-fill { display: block; height: 8rem; border-radius: 4rem; background: linear-gradient(90deg, #8f4a3f, #CE766B); }
+.dss-coverage { display: flex; flex-direction: row; align-items: center; margin: 2rem 0 4rem; }
+.dss-coverage-text { flex: 0 0 auto; width: 150rem; font-size: 12rem; color: #A5A59B; }
+.dss-coverage-track { flex: 1 1 0; min-width: 0; height: 4rem; border-radius: 2rem; background: rgba(255, 255, 255, .09); }
+.dss-coverage-fill { display: block; height: 4rem; border-radius: 2rem; background: linear-gradient(90deg, #b8691a, #f0a53c); }

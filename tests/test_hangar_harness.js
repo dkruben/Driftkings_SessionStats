@@ -7,8 +7,28 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname,
-    '../src/gameface/hangar.js'), 'utf8');
+// The renderer under test is the assembled runtime file, produced by the same assembler as the package build
+// (tools/build_wotmod.py assemble), never a second copy of the fragment order. Set DSS_PYTHON to choose the interpreter.
+const os = require('node:os');
+const childProcess = require('node:child_process');
+function assembleGameface() {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dss-gameface-'));
+    process.on('exit', () => { try { fs.rmSync(out, { recursive: true, force: true }); } catch (ignore) { /* best effort */ } });
+    const tool = path.join(__dirname, '../tools/build_wotmod.py');
+    const candidates = process.env.DSS_PYTHON ? [[process.env.DSS_PYTHON, []]]
+        : [['python', []], ['py', ['-3']], ['python3', []], ['py', ['-2.7']]];
+    let failure = 'no Python interpreter found';
+    for (const [command, prefix] of candidates) {
+        const run = childProcess.spawnSync(command, prefix.concat(['-B', tool, 'assemble', '--output-dir', out]), { encoding: 'utf8' });
+        if (run.status === 0) {
+            return { script: fs.readFileSync(path.join(out, 'hangar.js'), 'utf8'), css: fs.readFileSync(path.join(out, 'widget.css'), 'utf8') };
+        }
+        failure = command + ': ' + (run.error ? run.error.message : run.stderr || run.stdout);
+    }
+    throw new Error('could not assemble the Gameface sources (' + failure + ')');
+}
+const GAMEFACE = assembleGameface();
+const SCRIPT = GAMEFACE.script;
 const URL_MODULE = 'data:text/javascript;base64,' + Buffer.from(SCRIPT).toString('base64');
 const MARKER = 'driftkings_sessionstats';
 const COLUMN = 'HangarScreen_userMissions_fixture';
@@ -875,8 +895,7 @@ test('the history empty state is explicit', async () => {
 
 // ---- Phase 4E: layout regression (static checks on the shipped CSS and renderer; not Gameface measurements)
 function panelCss() {
-    const css = fs.readFileSync(path.join(__dirname,
-        '../src/gameface/widget.css'), 'utf8');
+    const css = GAMEFACE.css;
     return css.slice(css.indexOf('.dss-panel {'));
 }
 function ruleBody(css, selector) {
@@ -901,8 +920,7 @@ test('layout: the panel is a flex column; only the content region scrolls; no in
     assert.ok(/flex-direction: column/.test(ruleBody(css, '.dss-panel {')));
     const scroll = ruleBody(css, '.dss-content {');
     assert.ok(/overflow-y: auto/.test(scroll) && /min-height: 0/.test(scroll) && /flex: 1 1 auto/.test(scroll));
-    const script = fs.readFileSync(path.join(__dirname,
-        '../src/gameface/hangar.js'), 'utf8');
+    const script = SCRIPT;
     assert.ok(script.indexOf('panel.style.fontSize') < 0, 'renderer must not set panel font size');
     assert.ok(script.indexOf("panel.style.display = 'flex'") >= 0);
     assert.ok(script.indexOf('<table') < 0 && script.indexOf("'table'") < 0, 'no HTML table layout');

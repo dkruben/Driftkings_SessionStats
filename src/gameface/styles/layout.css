@@ -1,0 +1,37 @@
+/* Floating panel (rem only; the native rem is the Hangar root font size, as the Marks card relies on).
+ * Structure: a flex column of fixed-height bands (header, session row, tab row, optional toolbar and
+ * confirmation, pagination, footer) around ONE scroll region (.dss-content, flex: 1 1 auto, min-height: 0).
+ * The same pattern as the native-proven account list in SettingsLab (flex: 1, min-height: 0, overflow-y: auto).
+ * Rows are single-line flex rows of fixed-width cells; no HTML table. hangar.js sets the panel's pixel
+ * position and bounded height.
+ * Phase 14A visual language: dark translucent graphite surfaces, a metallic orange accent, quiet 1px borders,
+ * small radii, no animation. Colours that carry meaning (ratings, results, net) come from Python through the
+ * palette; the values below are only fallbacks. */
+.dss-panel {
+    position: fixed;
+    z-index: 21;
+    display: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-top: 2rem solid #c9741a;
+    border-radius: 4rem;
+    background: linear-gradient(180deg, rgba(31, 32, 34, .97), rgba(16, 17, 18, .97));
+    box-shadow: 0 6rem 22rem rgba(0, 0, 0, .55);
+    color: #EAE6D8;
+    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-size: 13rem;
+    line-height: 16rem;
+    pointer-events: auto;
+}
+.dss-head, .dss-periods, .dss-areas, .dss-toolbar, .dss-confirm, .dss-pagerbar, .dss-footer {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+}
+.dss-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8rem 12rem 10rem;
+}

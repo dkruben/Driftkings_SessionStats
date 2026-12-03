@@ -39,15 +39,41 @@ Names kept stable for readability: `view.contract` and the tests alias `statisti
 
 ## Gameface (`src/gameface/`)
 
-`hangar.js` is a single ES5 file; `widget.css` is its stylesheet (referenced as `coui://gui/gameface/mods/driftkings_sessionstats/widget.css`);
-`driftkings.sessionstats.json` is the DGI descriptor. The panel talks to Python only through DGI. The page expects the
-DGI runtime at `coui://gui/gameface/mods/dgi/dgi_runtime.js`; `tools/build_wotmod.py verify` checks both references.
+The runtime still ships exactly two files, `hangar.js` (one ES5 module with `export default`) and `widget.css` (referenced as
+`coui://gui/gameface/mods/driftkings_sessionstats/widget.css`), plus the DGI descriptor `driftkings.sessionstats.json`. Since
+Phase 14B they are **assembled** from source fragments; neither runtime file is stored in Git. The panel talks to Python only
+through DGI. The page expects the DGI runtime at `coui://gui/gameface/mods/dgi/dgi_runtime.js`; `tools/build_wotmod.py verify`
+checks both references.
+
+```
+src/gameface/
+  hangar.js              native plugin entry: Empty() and `export default` with the async plugin lifecycle (last fragment)
+  core/                  constants, layout (module-scope measurement), format, transport (parse, shape check, asset loading),
+                         shell (opens mount(): DOM helpers, skeleton, instance state), placement, requests (single-flight),
+                         interaction (model inspection, controls), panel (content orchestration, footer), lifecycle (dispose,
+                         observers, closes mount())
+  components/            card (widget card, painting), metrics (columns, cells, headers, stat cards, meters, comparison bar),
+                         lists (list labels, pagination)
+  views/                 overview, vehicles (list and detail), history, finance
+  styles/                base (fonts), card, layout (panel frame and bands), components, views (finance)
+  driftkings.sessionstats.json   DGI descriptor (copied unchanged)
+```
+
+Assembly rules (`GAMEFACE_ASSEMBLY` in `tools/build_wotmod.py`): an explicit, ordered list of fragments per runtime file; the
+fragments are joined verbatim, with no separator, after LF normalisation; a fragment that is missing, listed twice or not
+listed fails the build. The order is the order of the runtime file, so the CSS cascade and the JS declaration order are
+preserved. The renderer keeps all instance state in the closure of `mount(window, source)`; `mount()` opens in
+`core/shell.js` and closes in `core/lifecycle.js`, so the fragments between them are **source fragments, not modules**: they
+are not valid JavaScript on their own, there are no shared globals and no extra runtime loader. The two consumers other than
+the package build use the same assembly: the Node harness runs `build_wotmod.py assemble` and the preview imports the
+assembler. There is no `theme` style file yet: colours and gradients still live in the component rules and move into a theme
+layer only with the premium visual design.
 
 ## Runtime archive
 
 The package is a stored ZIP, `net.driftkings.sessionstats.wotmod`: `meta.xml` plus `res/scripts/client/...` (Python 2.7
 bytecode) and `res/gui/...`. The mapping from sources to archive paths is the explicit inventory in
-`tools/build_wotmod.py` (`PY_MODULES`, `GUI_ASSETS`, `GUI_SOURCES`), which lists every package `__init__` explicitly: the
+`tools/build_wotmod.py` (`PY_MODULES`, `GUI_ASSETS`, `GUI_SOURCES`, `GAMEFACE_ASSEMBLY`), which lists every package `__init__` explicitly: the
 client's importer does not create namespace packages. The archive carries no readable JSON for the colour defaults; they ship as
 `color_scale/colors_default.pyc`, generated from the workspace JSON. The game entry path, the Gameface resource paths, the DGI
 descriptor and the storage paths are the runtime contract. The internal Python archive paths changed in Phase 13C (the

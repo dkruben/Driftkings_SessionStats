@@ -13,8 +13,11 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 
 - `src/python/driftkings_sessionstats/`: sub-packages `core`, `data`, `native`, `statistics`, `view`, `color_scale` (tree and
   import rules in `docs/ARCHITECTURE.md`); `src/python/gui/mods/`: game entry (path unchanged). Do not create empty future packages.
-- `src/gameface/`: `hangar.js` (one ES5 file, do not split yet), `widget.css`, DGI descriptor JSON. The Phase 14A modern UI is
-  implemented but awaits owner visual approval; it is not in any accepted package.
+- `src/gameface/`: ES5 source fragments (`hangar.js` plugin entry, `core/`, `components/`, `views/`, `styles/`) plus the DGI
+  descriptor JSON. The runtime `hangar.js` and `widget.css` are assembled from them by `tools/build_wotmod.py` in an explicit
+  order and are never committed. `mount()` spans the fragments from `core/shell.js` to `core/lifecycle.js`: they share one closure,
+  so keep state inside it, add no globals and no extra loader. The Phase 14A modern UI awaits owner visual approval; it is not in
+  any accepted package.
 - `tests/`, `tools/build_wotmod.py` (the only build tool), `prototype/` (visual mockups), `docs/`.
 - `build/` is temporary output and `dist/` holds accepted packages; both are git-ignored.
 - Evidence, old candidates, research and benchmarks live in `E:\DK_Archive\SessionStats` (see `docs/ARCHIVE_INDEX.md`).
@@ -26,6 +29,7 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 - The archive paths and the explicit inventory in `tools/build_wotmod.py` are the runtime contract. Adding a module
   means adding it to `PY_MODULES` (every package also needs its `__init__.py` there); the archive import check and
   `tests/test_packages.py` derive from that inventory. Layer rule: `data` is the leaf and imports nothing from the other packages.
+- A new Gameface fragment must be listed in `GAMEFACE_ASSEMBLY` at its runtime position. Never edit generated output.
 - The repository is public on GitHub (`dkruben/Driftkings_SessionStats`). Never commit player data, diagnostic captures,
   `.wotmod` packages or private information; never push, merge or change remote settings without the owner's approval.
 - Do not introduce realm, game-version or build activation gates. The mod works from `mods\<game version>` of any client.
