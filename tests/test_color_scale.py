@@ -89,9 +89,12 @@ class BoundaryTests(unittest.TestCase):
         self.assertIsNone(color_scale.classify('win_rate', 101, self.cfg)['label'])
         self.assertIsNone(color_scale.classify('win_rate', -1, self.cfg)['label'])
 
-    def test_wnx_shares_the_wn8_scale(self):
-        self.assertEqual(self.label('wnx', 2009), self.label('wn8', 2009))
-        self.assertEqual(self.cfg['metrics']['wnx'], self.cfg['metrics']['wn8'])
+    def test_wnx_has_its_own_nine_band_scale_and_wn8_keeps_rating_10(self):
+        self.assertEqual(self.cfg['metrics']['wnx'], 'wnx_9')
+        self.assertEqual(self.cfg['metrics']['wn8'], 'rating_10')
+        self.assertEqual(len(self.cfg['scales']['wnx_9']), 9)
+        self.assertEqual(self.label('wnx', 2009), 'Very Good')
+        self.assertEqual(self.label('wn8', 2009), 'Great')
 
 
 class AnnotateTests(unittest.TestCase):
@@ -110,7 +113,7 @@ class AnnotateTests(unittest.TestCase):
         self.assertEqual(classes['wn8']['color'], '#3972C6')
         self.assertEqual(classes['damage_ratio']['color'], '#D042F3')
         self.assertEqual(classes['kill_death_ratio']['color'], '#02C9B3')
-        self.assertEqual(classes['wnx']['color'], UNAVAILABLE)
+        self.assertEqual(classes['wnx']['color'], '#CCCCCC')   # unavailable WNX has its own neutral colour
 
     def test_individual_battle_wn8_fixtures(self):
         expected = [(2999, 'Super Unicum'), (2616, 'Unicum'), (742, 'Average'), (3745, 'Super Unicum'),
@@ -302,7 +305,7 @@ class EmbeddedLoaderTests(unittest.TestCase):
         self.assertEqual(color_scale.classify('wn8', 2009, cfg)['color'], '#3972C6')
         self.assertEqual(color_scale.classify('damage_ratio', 2.04, cfg)['color'], '#D042F3')
         self.assertEqual(color_scale.classify('kill_death_ratio', 1.71, cfg)['color'], '#02C9B3')
-        self.assertEqual(color_scale.classify('wnx', None, cfg)['color'], '#77776F')
+        self.assertEqual(color_scale.classify('wnx', None, cfg)['color'], '#CCCCCC')
 
     def test_embedded_default_matches_the_workspace_json(self):
         with _workspace_default() as handle:
@@ -345,7 +348,7 @@ class DiagnosticsAndFallbackTests(unittest.TestCase):
         self.assertEqual(len(infos), 1)
         self.assertIn('classification=enabled', infos[0])
         self.assertIn('source=packaged default', infos[0])
-        self.assertIn('bands=26', infos[0])
+        self.assertIn('bands=35', infos[0])
 
     def test_failed_default_is_visible_in_the_log_and_disables_classification(self):
         original = color_scale._read_default

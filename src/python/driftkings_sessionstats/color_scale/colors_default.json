@@ -14,6 +14,17 @@
       [2450, "Unicum", "#B15DE0"],
       [2900, "Super Unicum", "#D042F3"]
     ],
+    "wnx_9": [
+      [0, "Very Bad", "#981F1F"],
+      [200, "Bad", "#B63925"],
+      [400, "Below Average", "#B06611"],
+      [800, "Average", "#917F08"],
+      [1200, "Above Average", "#47820D"],
+      [1600, "Good", "#177844"],
+      [1800, "Very Good", "#1E6594"],
+      [2200, "Unicum", "#542A98"],
+      [2800, "Super Unicum", "#471A74"]
+    ],
     "win_rate": [
       [0, "Very Bad", "#930D0D"],
       [46, "Bad", "#CD3333"],
@@ -37,7 +48,7 @@
   },
   "metrics": {
     "wn8": "rating_10",
-    "wnx": "rating_10",
+    "wnx": "wnx_9",
     "win_rate": "win_rate",
     "damage_ratio": "ratio",
     "kill_death_ratio": "ratio"
@@ -48,6 +59,7 @@
     "draw": "#B4B2A7"
   },
   "unavailable_color": "#77776F",
+  "metric_unavailable_colors": {"wnx": "#CCCCCC"},
   "interface": {
     "text_primary": "#EAE6D8",
     "text_secondary": "#A5A59B",

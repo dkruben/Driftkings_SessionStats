@@ -28,12 +28,17 @@ SCHEMA_VERSION = 1
 DEFAULT_FILE = 'colors_default.json'
 OVERRIDE = os.path.join('config', 'colors.json')
 METRICS = ('wn8', 'wnx', 'win_rate', 'damage_ratio', 'kill_death_ratio')
-TOP_LEVEL = ('schema_version', 'name', 'scales', 'metrics', 'result_colors', 'unavailable_color', 'interface')
+TOP_LEVEL = ('schema_version', 'name', 'scales', 'metrics', 'result_colors', 'unavailable_color',
+             'metric_unavailable_colors', 'interface')
 RESULTS = ('victory', 'defeat', 'draw')
 INTERFACE = ('text_primary', 'text_secondary', 'accent', 'positive', 'negative')
 # Displayed precision used before classification.
 PLACES = {'wn8': 0, 'wnx': 0, 'win_rate': 1, 'damage_ratio': 2, 'kill_death_ratio': 2}
 RANGES = {'win_rate': (0.0, 100.0)}
+# WNX follows the released Driftkings SettingsLab resolver: a valid value below the first boundary takes the first
+# band (it never becomes unavailable), values past the last boundary stay in the last band, and an unavailable
+# WNX uses its own neutral colour. Other metrics keep their existing behaviour.
+CLAMP_LOW = ('wnx',)
 HEX = re.compile(r'\A#[0-9A-Fa-f]{6}\Z')
 LABEL_MAX = 32
 
@@ -43,8 +48,12 @@ class ConfigError(ValueError):
 
 
 def _number(value):
-    return isinstance(value, numbers.Real) and not isinstance(value, bool) and \
-        not math.isnan(value) and not math.isinf(value)
+    if not isinstance(value, numbers.Real) or isinstance(value, bool):
+        return False
+    try:
+        return not math.isnan(value) and not math.isinf(value)
+    except OverflowError:  # an integer too large for a float is not a usable rating
+        return False
 
 
 def _colour(value, name):
@@ -111,9 +120,17 @@ def parse(doc):
     name = doc.get('name')
     if not isinstance(name, STRING_TYPES) or not name.strip() or len(name) > 96:
         raise ConfigError('invalid name')
+    raw_unavailable = doc.get('metric_unavailable_colors', {})
+    if not isinstance(raw_unavailable, dict):
+        raise ConfigError('metric_unavailable_colors is not an object')
+    metric_unavailable = {}
+    for key, value in raw_unavailable.items():
+        if key not in METRICS:
+            raise ConfigError('unknown metric ' + str(key))
+        metric_unavailable[key] = _colour(value, 'metric_unavailable_colors')
     return {'name': name.strip(), 'scales': scales, 'metrics': metrics, 'result_colors': results,
             'unavailable_color': _colour(doc.get('unavailable_color'), 'unavailable_color'),
-            'interface': interface}
+            'metric_unavailable_colors': metric_unavailable, 'interface': interface}
 
 
 def _read_json(path):
@@ -176,14 +193,15 @@ def display_value(metric, value):
 
 def classify_raw(metric, value, cfg):
     """Classify an exact value (inclusive lower boundaries). Unavailable values are neutral."""
-    unavailable = {'label': None, 'color': cfg['unavailable_color']}
+    unavailable = {'label': None, 'color': cfg.get('metric_unavailable_colors', {}).get(metric, cfg['unavailable_color'])}
     if not _number(value):
         return unavailable
     low, high = RANGES.get(metric, (None, None))
     if low is not None and not (low <= value <= high):
         return unavailable
-    chosen = None
-    for minimum, label, colour in cfg['scales'][cfg['metrics'][metric]]:
+    bands = cfg['scales'][cfg['metrics'][metric]]
+    chosen = (bands[0][1], bands[0][2]) if metric in CLAMP_LOW else None
+    for minimum, label, colour in bands:
         if value >= minimum:
             chosen = (label, colour)
     if chosen is None:
