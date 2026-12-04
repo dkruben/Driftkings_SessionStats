@@ -1,6 +1,13 @@
 # Status
 
-## Accepted baseline (Phase 17.9, 2026-12-04): DSS 0.1.0-alpha.12-ui.8 + DGI poc.16
+## Accepted candidate (Phase 18.10, 2026-12-04): DSS 0.1.0-alpha.13-wnx.2 + DGI poc.16 (WNX implemented)
+
+- Accepted as the internal functional candidate on the NA client 2.4.2.1; not a public release, not a WGMods submission or approval. Package `net.driftkings.sessionstats.wotmod` 0.1.0-alpha.13-wnx.2: 494,977 B, 68 entries, SHA-256 `63c92b5378adbce769c37e330cdb875b5578f0573122b896d1cdb8aebaa4df5e`; DGI poc.16 is unchanged.
+- Native validation (owner-confirmed): Tests A, A.2, B, C and D (Phase 18.5 to 18.7) and the seven final wnx.2 checks (colours in Overview, Vehicles and History, WN8 colours, empty periods, a Random battle with statistics update, normal shutdown). Independent technical evidence is in the archived Phase 18.7 and 18.10 reports; it covers requests, lifecycle, storage and numeric WNX; colours are verified by replaying the provider, not by screenshots.
+- Frozen: the WNX formula and rounding, the `radio_track` assistance policy, the nine-band WNX colour scale (equal to SettingsLab 0.1.10, classified at the displayed whole number; booleans and strings unavailable), WN8, and the accepted UI.
+- Open conditions: Tomato.gg dataset terms and the assistance definition are unresolved. The WNX expected-value dataset is local-test-only: never committed, bundled or redistributed (WNX stays unavailable without a locally supplied dataset). A native battle with positive stun assistance is not verified (covered by automated tests). Public distribution and WGMods are separate decisions.
+
+## Previous accepted baseline (Phase 17.9, 2026-12-04): DSS 0.1.0-alpha.12-ui.8 + DGI poc.16
 
 - Accepted as the **internal functional baseline for continued development**, replacing alpha.10-finance.1. It is not a public release, not a WGMods submission or approval, and not a claim of exhaustive multi-realm compatibility.
 - DSS `net.driftkings.sessionstats.wotmod` 0.1.0-alpha.12-ui.8: 492,980 B, SHA-256 `164616a03b375beab36043043ce3278cd5d394177eb3cae2af7724e4c765e514`, 68 entries (installed on NA 2.4.2.1). DGI `net.driftkings.gameface_poc.wotmod` poc.16: 213,941 B, SHA-256 `7adf08081f8d776842488c96b0aa7f5a2aad30a14cccfcecabe0c624e5a136ed`, byte-identical since Phase 17.2.
@@ -66,6 +73,13 @@
   Python 2.7) and 119 harness tests passed. The three Phase 15C.3 probe files were archived to
   `E:\DK_Archive\SessionStats\research\phase15c3-probes\` (`prototype\mod_driftkings_sessionstats_probe15c3.py`,
   `prototype\native_visual_probe.js`, `tests\test_native_visual_probe.js`, with `SHA256SUMS.txt`).
+
+## Candidate 0.1.0-alpha.13-wnx.1 / wnx.2 (Phases 18.2 and 18.8; wnx.2 ACCEPTED in Phase 18.10, see the top of this file)
+
+- WNX production policy `SELECTED_WNX_POLICY = radio_track` (`assistance_spotting` + `assistance_tracking`; stun, smoke and inspire excluded). Basis: owner authorization supported by Wargaming API and native assistance semantics and the unicum.gg reference (commit 477615fe, AGPL-3.0, technical reference only). Publisher (Tomato.gg) clarification pending; this is not a publisher-confirmed definition.
+- Formula, coefficients and rounding unchanged from the Phase 18.1 verification (Tomato.gg Implementation source): single battle/vehicle rounds before the 1.65 factor, session/period aggregates round after it; aggregates are one weighted calculation, never an average of battle ratings.
+- Dataset: locally supplied only, never bundled or committed; no automatic download. `tools\import_wnx_dataset.py` imports a local file through the validated cache (raw and table SHA-256, formula and policy identity, fallback count, local-snapshot revision label). Without a compatible dataset WNX stays unavailable (`ratings.wnx` status `missing`, `invalid` or `incompatible`).
+- Colour classes for WNX (Phase 18.8, candidate `0.1.0-alpha.13-wnx.2`, built, not installed): WNX uses its own nine-band `wnx_9` scale equal to the released Driftkings SettingsLab 0.1.10 palette (source commit `ca150d17`): 0/200/400/800/1200/1600/1800/2200/2800 lower bounds, a valid value below 0 takes the first band, no upper limit, unavailable WNX `#CCCCCC`. DSS stays independent of SettingsLab (the reference is a pinned copy inside `tests/test_wnx_colours.py`). WN8 keeps `rating_10` untouched; the classification precision stays the displayed whole number.
 
 ## Candidate 0.1.0-alpha.12-ui.8 (ACCEPTED as the internal functional baseline in Phase 17.9; see the top of this file)
 
@@ -139,7 +153,7 @@
 
 ## Known limitations
 
-- WNX is disabled pending a confirmed methodology (`CONFIRMED_WNX_POLICY = None`).
+- WNX (Phase 18.2, candidate alpha.13-wnx.1) is unavailable until a compatible locally supplied expected-value table is imported; the radio+tracking policy is owner-authorized and evidence-supported but not confirmed by the Tomato.gg publisher.
 - `total_xp` is the avatar-record xp, not the final applied experience; manageable XP is not captured.
 - Reserve credits semantics are provisional (a fixed ten-percent rule is not assumed).
 - Arena `1753929000963530` (first account, before alpha.10) has gross and net null; it is not backfilled.

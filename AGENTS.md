@@ -36,7 +36,7 @@ authoritative development guide. `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` a
 - Do not introduce realm, game-version or build activation gates. The mod works from `mods\<game version>` of any client.
 - Keep Schema 1 and Schema 2 compatibility, account and realm isolation, and the `mods\configs\driftkings_sessionstats`
   storage paths. Never write player data from tests; use temporary directories.
-- `DIAGNOSTIC_ENABLED` stays `False` and `CONFIRMED_WNX_POLICY` stays `None` until the owner decides otherwise.
+- `DIAGNOSTIC_ENABLED` stays `False`. The WNX production policy is `SELECTED_WNX_POLICY = 'radio_track'` (owner-authorized, evidence-supported, NOT publisher-confirmed); stun, smoke and inspire assistance stay excluded unless the owner decides otherwise. Never bundle or commit the WNX expected-value dataset.
 - Do not modify SettingsLab or DGI, and do not commit third-party datasets or player data.
 - Net credits are derived by Finance from gross and expenses; never persist a reconstructed net as native.
 - Progression is a future feature: do not create placeholder modules.

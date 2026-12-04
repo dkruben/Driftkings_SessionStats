@@ -23,7 +23,7 @@ src/python/gui/mods/mod_driftkings_sessionstats.py     game entry (path unchange
 | `core` | `collector.py` (account-scoped collection), `activation.py` (activation policy, pure logic), `log.py` (the shared `LOG`, logger name `[Driftkings SessionStats]`) |
 | `data` | `storage.py` (Schema 1 and the façade; recoverable JSON), `partitioned.py` (Schema 2 partitioned store), `migration.py` (resumable Schema 1 to Schema 2), `records.py` (merge rules shared by both schemas), `models.py` (validation at ingestion; leaf module) |
 | `native` | `battle_adapter.py` (personal slice of the native results), `native_economics.py` (applied gross and expenses from the processed native representation), `economic_diagnostic.py` (one-shot capture, disabled by default) |
-| `statistics` | `metrics.py` (former `statistics.py`), `ratings.py` (expected-value tables, WN8, WNX engine, policy `CONFIRMED_WNX_POLICY = None`), `sessions.py`, `finance.py` (derivation, reconciliation, matched aggregation; net is derived from gross and expenses) |
+| `statistics` | `metrics.py` (former `statistics.py`), `ratings.py` (expected-value tables, WN8, WNX engine, policy `SELECTED_WNX_POLICY = 'radio_track'`), `sessions.py`, `finance.py` (derivation, reconciliation, matched aggregation; net is derived from gross and expenses) |
 | `view` | `contract.py` (bounded JSON payloads), `ui_provider.py` (read-side snapshot and operations), `dgi_ui.py` (DGI hangar transport, imported lazily), `dgi_contract.py` (verification of the DGI surface consumed) |
 | `color_scale` | `scale.py` (former `color_scale.py`: classification scales and colours), `colors_default.json` (compiled into the package as `color_scale/colors_default.pyc` by the build) |
 
@@ -125,4 +125,4 @@ Only the 2560 x 1440 measurements (panel 760 x 480 at (1425, 611), carousel top 
   Reserve is kept separate from gross and net.
 - An expense conflict between a stored raw value and the native value withholds the gross.
 - `total_xp` is the avatar-record xp, not the final applied experience (manageable XP is not captured).
-- WNX is off until a methodology is confirmed. Missing values are never treated as zero.
+- WNX uses the owner-authorized `radio_track` assistance policy (radio + tracking; stun, smoke and inspire excluded) and a locally supplied expected-value table; without a compatible table it is unavailable. Missing values are never treated as zero.
