@@ -11,7 +11,7 @@
     border: 1px solid rgba(255, 255, 255, .16);
     background: rgba(17, 18, 18, .35);
     color: #eae6d8;
-    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-family: Warhelios;
     cursor: pointer;
     pointer-events: auto;
 }
@@ -44,7 +44,7 @@
     display: none;
     margin-left: .55em;
     padding: .3em .45em;
-    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-family: Warhelios;
     font-size: 12em;
     color: #eae6d8;
     border: 1px solid rgba(255, 255, 255, .16);

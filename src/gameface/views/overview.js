@@ -25,7 +25,7 @@
         if (s.battles > 0) { resultBar(battles, s); resultLegend(battles, s); }
         var percent = s.win_rate;
         if (enhanced && (!finite(percent) || percent < 0 || percent > 100)) { percent = null; }
-        var rate = heroCard(row, 'dss-hero-rate', 'Win rate', formatPercent(percent), '', classes.win_rate, 'stat-victory');
+        var rate = heroCard(row, 'dss-hero-rate', 'Win rate', formatPercent(percent), '', classes.win_rate, 'stat-victory', true);
         var victoryColor = palette && palette.results ? palette.results.victory : null;
         if (enhanced) { overviewRing(rate, percent, victoryColor); }
         else { ring(rate, percent, victoryColor, 'Win rate'); }

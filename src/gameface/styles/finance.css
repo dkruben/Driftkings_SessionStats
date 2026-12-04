@@ -56,6 +56,9 @@
 }
 .dss-fin-table .dss-vehicle-tier { margin-left: 28rem; }
 .dss-fin-table-value { display: block; line-height: 16rem; }
+/* Value above its coverage caption: a flex column keeps them apart; right-aligned cells align their lines to the right edge. */
+.dss-fin-table .dss-fin-stack { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
+.dss-fin-table .dss-fin-stack .dss-fin-table-caption { margin-top: 2rem; }
 .dss-fin-battles .dss-row-body .dss-recon-mismatch { line-height: 14rem; }
 
 /* Phase 16B refinement: a quieter expense bar and coverage track, secondary helper text, more room in the lower tables. */

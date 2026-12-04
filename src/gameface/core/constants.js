@@ -17,7 +17,11 @@ var CAROUSEL_CLEARANCE_UNITS = 12, FALLBACK_RESERVE_UNITS = 360;
 var carouselSelector = '[data-test-id="vehicle-carousel"], [aria-label="Vehicle carousel"], [class*="Page_carousel_"]';
 var carouselControlsSelector = '[class*="Page_carouselButtons_"], [class*="Page_filterTrigger_"]';
 var RETRY_DELAY_MS = 250, RETRY_LIMIT = 20, REQUEST_TIMEOUT_MS = 4000, SEARCH_DELAY_MS = 300;
-var PAGE = 8, DASH = '—';
+// Page sizes (rows per request). The backend accepts 1..50 rows and keeps every response under the 60 KiB budget, so the page
+// size is a presentation choice. History rows are 36 units (roomy) or 42 units high in a content region of about 412 units in
+// the preferred 900 x 600 panel, so 11 complete rows fit with a small clearance before the pager; taller pages stay reachable
+// through the wheel scrolling of the content region. Vehicles and Finance keep the original 8 (Finance is a scrolling composite).
+var PAGE = 8, HISTORY_PAGE = 11, DASH = '—';
 var RETRYABLE = {anchor_missing: true, anchor_not_visible: true, invalid_bounds: true};
 var PERIODS = [['current', 'Current Session'], ['6h', '6H'], ['24h', '24H'], ['7d', '7D']];
 var AREAS = [['overview', 'Overview'], ['vehicles', 'Vehicles'], ['finance', 'Finance'], ['history', 'History']];

@@ -54,7 +54,7 @@
     height: 22rem;
     margin: 0 5rem 0 0;
     padding: 0 9rem;
-    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-family: Warhelios;
     font-size: 13rem;
     line-height: 20rem;
     white-space: nowrap;
@@ -115,7 +115,7 @@
     height: 22rem;
     margin: 0 5rem 0 0;
     padding: 0 8rem;
-    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-family: Warhelios;
     font-size: 13rem;
     color: #EAE6D8;
     border: 1px solid rgba(255, 255, 255, .22);
@@ -169,7 +169,7 @@
     border: 0;
     background: transparent;
     color: #eae6d8;
-    font-family: DSSWarhelios, Warhelios, Arial, sans-serif;
+    font-family: Warhelios;
     font-size: 11rem;
     line-height: 18rem;
     text-align: left;
@@ -224,7 +224,7 @@
 .dss-compare-dealt { display: block; height: 6rem; background: linear-gradient(90deg, #b8691a, #f0a53c); }
 .dss-compare-received { display: block; height: 6rem; background: #6d6f72; }
 .dss-note { display: block; margin: 4rem 0; font-size: 13rem; line-height: 16rem; color: #A5A59B; }
-.dss-empty { padding: 14rem 10rem; border: 1px dashed rgba(255, 255, 255, .16); border-radius: 3rem; text-align: center; }
+.dss-empty { padding: 14rem 10rem; border: 1px solid rgba(255, 255, 255, .12); border-radius: 3rem; text-align: center; }
 .dss-muted { font-size: 12rem; color: #A5A59B; }
 .dss-notice { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; margin: 4rem 0; font-size: 13rem; }
 .dss-subhead { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; height: 28rem; margin-bottom: 4rem; }

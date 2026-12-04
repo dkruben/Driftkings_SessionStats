@@ -2,7 +2,7 @@
  * verified expense. */
 .dss-stat-net-up { border-top-color: #779a51; }
 .dss-stat-net-down { border-top-color: #a65348; }
-.dss-stat-reserve { border: 1px dashed rgba(255, 255, 255, .20); background: transparent; }
+.dss-stat-reserve { border: 1px solid rgba(255, 255, 255, .14); background: transparent; }
 .dss-expense { height: 24rem; margin: 3rem 0; }
 .dss-expense-label { flex: 0 0 auto; width: 110rem; font-size: 12rem; line-height: 20rem; color: #A5A59B; }
 .dss-expense-value { flex: 0 0 auto; width: 96rem; font-size: 13rem; line-height: 20rem; text-align: right; padding-right: 10rem; }

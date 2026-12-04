@@ -44,6 +44,35 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(interface.card('current',NOW)['summary']['battles'], 0)
         self.assertEqual(interface.card('24h',NOW)['summary']['battles'], 2)
 
+    def test_history_pages_of_eleven_are_complete_ordered_isolated_and_within_budget(self):
+        # Phase 17.7: the History view asks for 11 rows. Fifteen battles, maximal labels, a second account that must not leak.
+        self.history.upsert_many(record(i, vehicle_id=i, map_name=u'\u2603'*128, battle_started_at=NOW-100*i)
+                                 for i in range(1, 16))
+        other = storage.History(self.root, 'NA', 8)
+        other.upsert_many(record(500+i, account_id='8', vehicle_id=900+i, battle_started_at=NOW-50*i) for i in range(1, 6))
+        metadata = dict((i, {'name': u'\u2603'*128, 'icon': u'\u2603'*256}) for i in range(1, 16))
+        interface = contract.SessionData(self.history, self.clock, vehicles=metadata)
+        first = interface.history_page('7d', NOW, offset=0, limit=11)
+        self.assertEqual(first['page']['total'], 15)
+        self.assertEqual(len(first['page']['items']), 11)
+        self.assertEqual(first['page']['next_offset'], 11)
+        second = interface.history_page('7d', NOW, offset=11, limit=11)
+        self.assertEqual(len(second['page']['items']), 4)
+        self.assertIsNone(second['page']['next_offset'])
+        for payload in (first, second):
+            self.assertLessEqual(len(contract.serialize(payload)), contract.MAX_PAYLOAD)
+        items = first['page']['items'] + second['page']['items']
+        arenas = [item['arena_id'] for item in items]
+        self.assertEqual(len(set(arenas)), 15, 'no duplicate and no missing record between the pages')
+        self.assertEqual(arenas, [str(i) for i in range(1, 16)], 'newest first, stable across pages')
+        times = [item['battle_started_at'] for item in items]
+        self.assertEqual(times, sorted(times, reverse=True))
+        self.assertTrue(all(int(arena) < 500 for arena in arenas), 'account isolation')
+        self.assertEqual(interface.history_page('7d', NOW, offset=0, limit=11)['page']['items'], first['page']['items'])
+        # Boundaries: exactly one full page.
+        exact = contract.SessionData(self.history, self.clock, vehicles=metadata).history_page('7d', NOW, offset=4, limit=11)
+        self.assertEqual(len(exact['page']['items']), 11)
+
     def test_payload_budget_and_continuation(self):
         self.history.upsert_many(record(i, vehicle_id=i, map_name=u'\u2603'*128)
                                  for i in range(1,81))

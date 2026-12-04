@@ -71,7 +71,6 @@ GAMEFACE_ASSEMBLY = {
         'hangar.js',                # native plugin entry: export default with the async plugin lifecycle
     ),
     GAMEFACE_ARCHIVE + 'widget.css': (
-        'styles/base.css',          # font faces
         'styles/card.css',          # hangar entry card
         'styles/layout.css',        # panel frame, bands and the scroll region
         'styles/components.css',    # header, controls, tabs, rows, metric cards, bars, pagination, footer

@@ -19,7 +19,7 @@
             });
             cell(row, VEHICLE_COLUMNS[1], vehicleTierLabel(v.tier), 'dss-gold');
             cell(row, VEHICLE_COLUMNS[2], formatNumber(s.battles));
-            paint(cell(row, VEHICLE_COLUMNS[3], formatPercent(s.win_rate)), classes.win_rate);
+            paintReadable(cell(row, VEHICLE_COLUMNS[3], formatPercent(s.win_rate)), classes.win_rate);
             cell(row, VEHICLE_COLUMNS[4], formatNumber(s.average_damage_dealt));
             paint(cell(row, VEHICLE_COLUMNS[5], formatDecimal(s.damage_ratio)), classes.damage_ratio);
             paint(cell(row, VEHICLE_COLUMNS[6], formatNumber(ratingValue(s.wn8))), classes.wn8);

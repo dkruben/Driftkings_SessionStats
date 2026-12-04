@@ -81,10 +81,10 @@
         return row;
     }
     // A headline card: the same label/value structure as a statistic card plus room for a chart or a caption.
-    function heroCard(row, className, label, text, title, classification, iconName) {
+    function heroCard(row, className, label, text, title, classification, iconName, readable) {
         var stat = add(row, 'div', 'dss-stat dss-hero ' + className);
         icon(add(stat, 'span', 'dss-label', label), iconName);
-        paint(add(stat, 'span', 'dss-value', text), classification);
+        (readable ? paintReadable : paint)(add(stat, 'span', 'dss-value', text), classification);
         if (title) { stat.title = title; }
         return stat;
     }

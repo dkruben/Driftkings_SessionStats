@@ -15,7 +15,7 @@ confirmed.
   yet, so the project's licence (and therefore the licence of these images) is the owner's decision; there is nothing in them
   that restricts redistribution with the mod. The emblem is a Driftkings brand mark and should be treated as the owner's
   trademark artwork.
-- **Not included:** the Warhelios fonts referenced by `base.css` come from the game client and are not packaged.
+- **Not included:** no font is packaged or registered: since Phase 16H.5 the text uses the client's own globally registered `Warhelios` family (`font-family: Warhelios`, as the native Gameface views do), with no `@font-face` and no fallback families. Native rendering in a mod view must be confirmed in the client.
 - **Reproducibility:** `python tools\generate_gui_assets.py` rewrites the PNG files and `styles/icons.css`;
   `--check` validates the inventory. Pillow is a development dependency only; the build never runs the generator.
 

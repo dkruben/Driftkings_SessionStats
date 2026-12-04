@@ -47,7 +47,7 @@
             if (vehicleClass) { base.vehicle_class = vehicleClass; }
         } else if (area === 'history') {
             operation = 'history_page';
-            base.offset = offset; base.limit = PAGE;
+            base.offset = offset; base.limit = HISTORY_PAGE;
         } else if (area === 'finance') {
             operation = 'finance';
             base.offset = offset; base.limit = PAGE;

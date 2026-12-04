@@ -419,11 +419,14 @@ test('instance recreation performs a new handshake and ignores responses from th
 
 test('disposal removes DOM, listeners, timers and subscriptions and blocks later callbacks', async () => {
     const h = await mount();
+    const search = h.part('dss-search');
+    assert.equal(search.listeners.input.length, 1);
     const retry = h.part('dss-retry');
     assert.equal(retry.listeners.click.length, 1);
     assert.equal(h.env.listeners.window.listeners.resize.length, 1);
     await h.lifecycle.destroy();
     assert.equal(h.root(), null);
+    assert.equal(search.listeners.input.length, 0, 'Phase 17.8: the search input listener is removed on disposal');
     assert.equal(retry.listeners.click.length, 0);
     assert.equal(h.env.listeners.window.listeners.resize.length, 0);
     assert.equal(h.env.listeners.document.listeners.transitionend.length, 0);
@@ -432,6 +435,19 @@ test('disposal removes DOM, listeners, timers and subscriptions and blocks later
     const count = h.calls.length;
     h.invalidate(9);
     assert.equal(h.calls.length, count);
+});
+
+test('Phase 17.8: repeated mount and disposal leaves no widget listener behind', async () => {
+    for (let n = 0; n < 3; n++) {
+        const h = await mount();
+        const search = h.part('dss-search');
+        assert.equal(search.listeners.input.length, 1);
+        await h.lifecycle.destroy();
+        assert.equal(search.listeners.input.length, 0);
+        assert.equal(h.part('dss-retry'), null);
+        assert.equal(h.env.listeners.window.listeners.resize.length, 0);
+        assert.equal(h.env.timers.length, 0);
+    }
 });
 
 test('recreated view after disposal mounts exactly one widget', async () => {
@@ -1087,7 +1103,7 @@ test('colours: overview values use the classifications Python sent (7D fixture)'
     clickNode(h.part('dss-widget'));
     h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
     assert.equal(valueNodeAfter(h, 'WN8*').style.color, '#3972C6');
-    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#930D0D');
+    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#be6e6e');   // Phase 17.1: the dark classification #930D0D is lifted (same hue) for the ring label
     assert.equal(valueNodeAfter(h, 'Damage ratio').style.color, '#D042F3');
     assert.equal(valueNodeAfter(h, 'Kill/death').style.color, '#02C9B3');
     assert.equal(valueNodeAfter(h, 'WNX').style.color, '#77776F', 'WNX unavailable stays neutral');
@@ -1099,7 +1115,7 @@ test('colours: a genuine 0% win rate is the lowest band, while unavailable stays
     h.respond(last(h), withPalette(overviewValue(Object.assign({}, COLOURED_SUMMARY, {battles: 3, win_rate: 0,
         classes: {win_rate: cls('Very Bad', '#930D0D'), wn8: cls(null, '#77776F'), wnx: cls(null, '#77776F'),
             damage_ratio: cls(null, '#77776F'), kill_death_ratio: cls(null, '#77776F')}}))));
-    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#930D0D');
+    assert.equal(valueNodeAfter(h, 'Win rate').style.color, '#be6e6e');   // Phase 17.1: the dark classification #930D0D is lifted (same hue) for the ring label
     assert.equal(valueNodeAfter(h, 'Damage ratio').style.color, '#77776F');
 });
 
@@ -1134,7 +1150,10 @@ test('colours: vehicle metrics use the same classifications; the widget rating u
         win_rate: cls('Very Bad', '#930D0D'), damage_ratio: cls('Exceptional', '#D042F3')};
     h.respond(last(h), withPalette(pageValue([item], 1, 0, null)));
     const row = queryAll(h.doc.body, '.dss-row-body')[0];
-    assert.equal(row.children[3].style.color, '#930D0D');
+    // Phase 17.4: the Vehicles win-rate text is lifted toward white only while the classification colour is too dark to read
+    // on the dark panel; the rating class itself (colour source and label) is not changed.
+    assert.equal(row.children[3].style.color, '#be6e6e');
+    assert.equal(item.summary.classes.win_rate.color, '#930D0D');
     assert.equal(row.children[5].style.color, '#D042F3');
     assert.equal(row.children[6].style.color, '#3972C6');
     clickNode(h.part('dss-widget'));
@@ -1599,7 +1618,7 @@ test('Overview SVG ring keeps the victory palette separate from classification a
     h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
     const first = h.part('dss-svg-ring');
     assert.equal(first.children[0].children[1].getAttribute('stroke'), '#91BD70');
-    assert.equal(statCard(h, 'Win rate').children[1].style.color, COLOURED_SUMMARY.classes.win_rate.color);
+    assert.equal(statCard(h, 'Win rate').children[1].style.color, '#be6e6e');   // Phase 17.1: lifted from COLOURED_SUMMARY.classes.win_rate.color (#930D0D); the ring keeps the victory palette
     h.env.rootFontSize = '1.1px';
     h.env.listeners.window.listeners.resize.forEach(callback => callback());
     h.env.advance(0);
@@ -1781,7 +1800,7 @@ test('History shares native identity at compact width and drops artwork callback
     clickNode(nodeByText(h, 'dss-period', '7D'));
     h.respond(pending, pageValue([{...battle, map_name: 'Stale map'}], 9, 8, null));
     assert.ok(!textOf(content(h)).includes('Stale map'));
-    assert.deepEqual(last(h).args, {period: '7d', offset: 0, limit: 8});
+    assert.deepEqual(last(h).args, {period: '7d', offset: 0, limit: 11});   // Phase 17.7: History page capacity
     h.respond(last(h), pageValue([battle], 1, 0, null));
     const liveImage = h.part('dss-native-vehicle-image');
     assert.equal(liveImage.src, 'coui://' + path, 'known failure is skipped in the new period');
@@ -1863,6 +1882,46 @@ test('Vehicles native artwork validates descriptor paths, retries failures and d
     await h.lifecycle.destroy();
     assert.equal(glyph.listeners.load.length, 0);
     assert.equal(glyph.listeners.error.length, 0);
+});
+
+test('Vehicle detail portraits accept both dash spellings of the native file name', async () => {
+    const root = 'gui/maps/icons/vehicle/';
+    const table = size => name => () => 'img://' + root + size + '/' + name + '.png';
+    const cases = [
+        // [descriptor, native table (none = client table missing), first URL, URLs tried after successive failures]
+        ['ussr:R06_T-28', { r06_t_28: table('x190x152')('r06_t_28') }, 'img://' + root + 'x190x152/r06_t_28.png', []],
+        ['ussr:R174_BT-5', { r174_bt_5: table('x190x152')('r174_bt-5') }, 'img://' + root + 'x190x152/r174_bt-5.png', []],
+        ['usa:A03_M3_Stuart', { a03_m3_stuart: table('x190x152')('a03_m3_stuart') }, 'img://' + root + 'x190x152/a03_m3_stuart.png', []],
+        ['ussr:R06_T-28', null, 'coui://' + root + 'x190x152/r06_t_28.png',
+            ['coui://' + root + 'x190x152/r06_t-28.png', 'coui://' + root + 'x120x96/r06_t_28.png', 'coui://' + root + 'x120x96/r06_t-28.png']],
+        ['usa:A03_M3_Stuart', null, 'coui://' + root + 'x190x152/a03_m3_stuart.png', ['coui://' + root + 'x120x96/a03_m3_stuart.png']]
+    ];
+    for (const item of cases) {
+        const h = await openHarness(function (env) {
+            if (item[1]) { env.window.R = { images: { gui: { maps: { icons: { vehicle: { x190x152: item[1] } } } } } }; }
+        });
+        clickNode(h.part('dss-widget'));
+        h.respond(last(h), overviewValue(FULL_SUMMARY));
+        clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+        const entry = vehicleItem('7', 'Portrait vehicle', 1);
+        entry.vehicle.icon = item[0];
+        h.respond(last(h), pageValue([entry], 1, 0, null));
+        clickNode(h.part('dss-vehicle'));
+        h.respond(last(h), { revision: '1', as_of: 1700000000,
+            session: { type: 'current', started_at: 1, generated_at: 1 },
+            vehicle: entry.vehicle, summary: entry.summary });
+        const art = () => h.part('dss-vehicle-art');
+        assert.equal(art().children[1].src, item[2], item[0] + ' first candidate');
+        item[3].forEach(next => {
+            art().children[1].listeners.error[0]();
+            assert.equal(art().children[1].src, next, item[0] + ' retry');
+        });
+        if (!item[1]) {
+            art().children[1].listeners.error[0]();
+            assert.equal(art().children.length, 1, item[0] + ' falls back to the generic image');
+        }
+        await h.lifecycle.destroy();
+    }
 });
 
 test('premium finance: prominent cards carry money icons and the net icon follows the sign', async () => {
@@ -2027,6 +2086,20 @@ test('refinement: the header chip states the scope and the period summary carrie
     clickNode(nodeByText(h, 'dss-period', '24H'));
     assert.equal(chip.style.display, 'none', 'hidden for a rolling period');
     assert.equal(nodesWith(h, 'dss-period-summary')[0].textContent, 'Battles in the last 24 hours', 'a stale count is not reused');
+    clickNode(nodeByText(h, 'dss-period', 'Current Session'));
+    assert.equal(chip.style.display, 'block', 'Phase 16H.2: returning to the current session shows the chip again');
+});
+
+test('Gameface compatibility: no display:inline-block and no max-width:none in the assembled resources (Phase 16H.2)', () => {
+    assert.ok(!/inline-block/.test(SCRIPT) && !/inline-block/.test(GAMEFACE.css), 'the client rejects display:inline-block');
+    assert.ok(!/max-width\s*:\s*none/.test(GAMEFACE.css), 'the client rejects max-width:none');
+    assert.ok(!/dashed/.test(GAMEFACE.css), 'the client rejects dashed border styles (Phase 16H.3)');
+    assert.ok(!/@font-face|DSSWarhelios|Arial|sans-serif/.test(GAMEFACE.css), 'no own font registration or unregistered fallback families (Phase 16H.5)');
+    const families = GAMEFACE.css.match(/font-family\s*:[^;]+/g) || [];
+    assert.ok(families.length === 6 && families.every(f => /font-family\s*:\s*Warhelios$/.test(f)), 'the native Warhelios family only: ' + families.join(' | '));
+    assert.ok(/\.dss-chip \{\s*align-self: flex-start;/.test(GAMEFACE.css), 'the WN8 badge sizes to its text outside Overview too (Phase 16H.3)');
+    const values = (SCRIPT.match(/style\.display\s*=\s*[^;]+/g) || []).join(' ');
+    assert.ok(!/inline/.test(values), 'only block, flex and none are assigned to style.display');
 });
 
 test('refinement: finance headline cards state how many battles each value covers', async () => {
@@ -2253,6 +2326,212 @@ test('adaptive layout: repeated open and close and disposal leave no listeners o
     assert.equal(h.env.timers.length, 0);
     assert.equal(h.env.listeners.window.listeners.resize.length, 0);
     assert.equal(h.doc.querySelector('.dss-panel'), null);
+});
+
+test('Phase 17.1: the win-rate label is lifted only when its colour is too dark, keeps its hue and the rating semantics', async () => {
+    const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const colours = ['#930D0D', '#CD3333', '#D042F3', '#F8F5E0', '#779a51'];
+    for (const colour of colours) {
+        for (const rate of [0, 42.9, 50, 100]) {
+            const h = await openHarness();
+            clickNode(h.part('dss-widget'));
+            h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: rate, classes: Object.assign({}, FULL_SUMMARY.classes, { win_rate: cls('x', colour) }) })));
+            const label = statCard(h, 'Win rate').children[1];
+            assert.equal(label.textContent, rate.toFixed(1) + '%');
+            const shown = label.style.color;
+            assert.match(shown, /^#[0-9a-f]{6}$/i);
+            assert.ok(lum(shown) >= 0.22 || lum(shown) >= lum(colour), colour + ' -> ' + shown);
+            if (lum(colour) >= 0.22) { assert.equal(shown.toLowerCase(), colour.toLowerCase(), 'readable colours are unchanged'); }
+            else { assert.ok(lum(shown) > lum(colour), 'a dark colour is lifted'); }
+        }
+    }
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(Object.assign({}, FULL_SUMMARY, { win_rate: null })));
+    assert.equal(statCard(h, 'Win rate').children[1].textContent, '—');
+});
+
+test('Phase 17.1: ring label box shares the ring axis; History date/time and Finance value/coverage use flex columns; portrait scale is explicit', async () => {
+    const css = GAMEFACE.css;
+    assert.match(css, /\.dss-overview \.dss-hero-rate \.dss-value \{[^}]*left: 50%;[^}]*width: 70rem;[^}]*margin-left: -35rem;[^}]*text-align: center;/);
+    assert.match(css, /\.dss-svg-ring svg \{ width: 100%; height: 100%; \}/);
+    assert.match(css, /\.dss-history-list \.dss-history-date \{ display: flex; flex-direction: column;/);
+    assert.match(css, /\.dss-fin-table \.dss-fin-stack \{ display: flex; flex-direction: column; align-items: flex-end;/);
+    assert.match(css, /\.dss-vehicle-detail \.dss-vehicle-art \.dss-native-vehicle-image \{\s*width: 126\.7%;\s*height: 152%;\s*left: -12%;\s*top: -34%;/);
+    assert.ok(!/display: inline-block|display: table/.test(css));
+    const h = await openFinance(finValue(null, { palette: true }));
+    const stacked = queryAll(h.doc.body, '.dss-fin-stack');
+    assert.equal(stacked.length, 2, 'gross and net cells of the profitability row');
+    stacked.forEach(node => {
+        assert.equal(node.children.length, 2);
+        assert.ok(hasClass(node.children[0], 'dss-fin-table-value') && hasClass(node.children[1], 'dss-fin-table-caption'));
+    });
+});
+
+test('Phase 17.4: Vehicles and Vehicle detail win-rate text is readable; the detail ring label fits its ring', async () => {
+    const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    for (const rate of [0, 42.9, 50, 100, null]) {
+        for (const colour of ['#930D0D', '#CD3333', '#779a51']) {
+            const h = await openHarness();
+            clickNode(h.part('dss-widget'));
+            h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+            clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+            const item = vehicleItem('23041', 'BT-5', 8);
+            item.summary.win_rate = rate;
+            item.summary.classes = {win_rate: cls('x', colour)};
+            h.respond(last(h), withPalette(pageValue([item], 1, 0, null)));
+            const cell = queryAll(h.doc.body, '.dss-row-body')[0].children[3];
+            assert.equal(cell.textContent, rate === null ? '—' : rate.toFixed(1) + '%');
+            const shown = cell.style.color;
+            assert.match(shown, /^#[0-9a-f]{6}$/i);
+            if (lum(colour) >= 0.22) { assert.equal(shown.toLowerCase(), colour.toLowerCase()); }
+            else { assert.ok(lum(shown) >= 0.22 || lum(shown) > lum(colour), colour + ' -> ' + shown); }
+            await h.lifecycle.destroy();
+        }
+    }
+    // Vehicle detail uses the same readable lift and the smaller label of the tick ring.
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), withPalette(overviewValue(COLOURED_SUMMARY)));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    const entry = vehicleItem('7', 'BT-5', 8);
+    entry.summary.win_rate = 42.9;
+    entry.summary.classes = Object.assign({}, entry.summary.classes, {win_rate: cls('Very Bad', '#930D0D')});
+    h.respond(last(h), withPalette(pageValue([entry], 1, 0, null)));
+    clickNode(h.part('dss-vehicle'));
+    h.respond(last(h), withPalette({ revision: '1', as_of: 1700000000,
+        session: { type: 'current', started_at: 1, generated_at: 1 }, vehicle: entry.vehicle, summary: entry.summary }));
+    const label = statCard(h, 'Win rate').children[1];
+    assert.equal(label.textContent, '42.9%');
+    assert.equal(label.style.color, '#be6e6e');
+    const css = GAMEFACE.css;
+    assert.match(css, /\.dss-hero-rate \.dss-value \{[^}]*font-size: 14rem;/);
+    assert.match(css, /\.dss-roomy \.dss-hero-rate \.dss-value \{ font-size: 14rem;/);
+    assert.match(css, /\.dss-roomy \.dss-overview \.dss-hero-rate \.dss-value \{ font-size: 16rem;/);
+    assert.ok(!/display: inline-block|max-width: none|dashed/.test(css));
+});
+
+test('Phase 17.6: mouse wheel moves the panel content in the native direction, within bounds, once per event', async () => {
+    const h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    const content = h.part('dss-content');
+    assert.equal((content.listeners.wheel || []).length, 1, 'exactly one wheel subscription');
+    const wheel = (props) => {
+        const event = Object.assign({ defaultPrevented: false, prevented: 0, stopped: 0,
+            preventDefault() { this.prevented += 1; }, stopPropagation() { this.stopped += 1; } }, props);
+        content.listeners.wheel.forEach(listener => listener(event));
+        return event;
+    };
+    content.scrollHeight = 1000; content.clientHeight = 300; content.scrollTop = 400;
+    // Native Gameface: positive deltaY is wheel-up, which must move toward the top.
+    let event = wheel({ deltaY: 100 });
+    assert.ok(content.scrollTop < 400, 'wheel up decreases scrollTop');
+    assert.equal(event.prevented, 1); assert.equal(event.stopped, 1);
+    const afterUp = content.scrollTop;
+    assert.ok(400 - afterUp > 0 && 400 - afterUp <= 120 * 4, 'one fixed step per event: ' + (400 - afterUp));
+    event = wheel({ deltaY: -100 });
+    assert.equal(content.scrollTop, 400, 'wheel down moves the same step toward the end');
+    // Legacy wheelDelta: positive is wheel-up.
+    wheel({ wheelDelta: 120 });
+    assert.equal(content.scrollTop, afterUp);
+    wheel({ wheelDelta: -120 });
+    assert.equal(content.scrollTop, 400);
+    // Zero delta, horizontal-only delta and an already handled event do not move or consume anything.
+    for (const props of [{ deltaY: 0 }, { deltaX: 80, deltaY: 0 }, {}, { deltaY: 100, defaultPrevented: true }]) {
+        event = wheel(props);
+        assert.equal(content.scrollTop, 400, JSON.stringify(props));
+        assert.equal(event.prevented, 0);
+    }
+    // Bounds: clamped at both ends; nothing is consumed once there is no movement left.
+    content.scrollTop = 20; wheel({ deltaY: 5000 });
+    assert.equal(content.scrollTop, 0);
+    event = wheel({ deltaY: 100 });
+    assert.equal(content.scrollTop, 0); assert.equal(event.prevented, 0, 'at the top the event is left alone');
+    content.scrollTop = 690; wheel({ deltaY: -5000 });
+    assert.equal(content.scrollTop, 700);
+    event = wheel({ deltaY: -100 });
+    assert.equal(content.scrollTop, 700); assert.equal(event.prevented, 0, 'at the bottom the event is left alone');
+    // Content that does not overflow never moves.
+    content.scrollHeight = 300; content.scrollTop = 0;
+    wheel({ deltaY: -100 }); assert.equal(content.scrollTop, 0);
+    // The same single node serves every tab (Vehicles, History, Finance, detail), so switching tabs adds no subscription.
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    assert.equal(h.part('dss-content'), content);
+    assert.equal(content.listeners.wheel.length, 1);
+    // Disposal removes the listener.
+    await h.lifecycle.destroy();
+    assert.equal(content.listeners.wheel.length, 0);
+});
+
+test('Phase 17.7: History pages carry eleven battles; Vehicles and Finance keep eight; pager states and offsets stay consistent', async () => {
+    const battle = n => ({ arena_id: String(1000 + n), vehicle_id: '23041', battle_started_at: 1796007148 - n * 60,
+        map_name: 'M' + (100 + n), result: n % 2 ? 'victory' : 'defeat', damage_dealt: 1000 + n, assistance_total: 0, kills: 1, base_xp: 100,
+        wn8: { value: 3000 }, wnx: { value: null }, vehicle: { name: 'BT-5' } });
+    const openHistory = async total => {
+        const h = await openHarness();
+        clickNode(h.part('dss-widget'));
+        h.respond(last(h), overviewValue(FULL_SUMMARY));
+        clickNode(nodeByText(h, 'dss-area', 'History'));
+        return h;
+    };
+    const rows = h => queryAll(h.doc.body, '.dss-row-body').length;
+    const info = h => textOf(h.part('dss-pager'));
+    const nav = (h, label) => nodeByText(h, 'dss-page', label);
+    // Fifteen battles: 11 + 4, no gap and no duplicate between the pages, newest first.
+    let h = await openHistory();
+    assert.equal(last(h).operation, 'history_page');
+    assert.deepEqual(last(h).args, { period: 'current', offset: 0, limit: 11 });
+    const all = Array.from({ length: 15 }, (_, i) => battle(i));
+    h.respond(last(h), pageValue(all.slice(0, 11), 15, 0, 11));
+    assert.equal(rows(h), 11);
+    assert.ok(info(h).includes('Page 1 of 2') && info(h).includes('15 battles'), info(h));
+    assert.ok(hasClass(nav(h, 'Previous'), 'dss-off') && !hasClass(nav(h, 'Next'), 'dss-off'));
+    clickNode(nav(h, 'Next'));
+    assert.deepEqual(last(h).args, { period: 'current', offset: 11, limit: 11, revision: '1' });
+    h.respond(last(h), pageValue(all.slice(11), 15, 11, null));
+    assert.equal(rows(h), 4, 'final page holds the remaining records');
+    assert.ok(info(h).includes('Page 2 of 2'), info(h));
+    assert.ok(!hasClass(nav(h, 'Previous'), 'dss-off') && hasClass(nav(h, 'Next'), 'dss-off'));
+    const shown = textOf(content(h));
+    all.slice(11).forEach(item => assert.ok(shown.includes(item.map_name)));
+    all.slice(0, 11).forEach(item => assert.ok(!shown.includes(item.map_name), item.map_name + ' must not repeat on page 2'));
+    clickNode(nav(h, 'Previous'));
+    assert.equal(last(h).args.offset, 0, 'Previous returns to the first page (offset − 11, clamped at 0)');
+    await h.lifecycle.destroy();
+    // Boundary sizes: empty, one record, exactly one full page, one beyond a full page.
+    for (const [total, expectRows, expectPages] of [[0, 0, 1], [1, 1, 1], [11, 11, 1], [12, 11, 2]]) {
+        h = await openHistory();
+        h.respond(last(h), pageValue(Array.from({ length: Math.min(total, 11) }, (_, i) => battle(i)), total, 0, total > 11 ? 11 : null));
+        assert.equal(rows(h), expectRows, 'rows for ' + total);
+        if (total > 0) { assert.ok(info(h).includes('Page 1 of ' + expectPages), info(h)); }
+        if (total > 0) {
+            assert.equal(hasClass(nav(h, 'Next'), 'dss-off'), total <= 11);
+            assert.ok(hasClass(nav(h, 'Previous'), 'dss-off'));
+        } else {
+            assert.ok(textOf(content(h)).length > 0, 'the empty state is explicit');
+        }
+        await h.lifecycle.destroy();
+    }
+    // A period change goes back to the first page with the same capacity.
+    h = await openHistory();
+    h.respond(last(h), pageValue(all.slice(0, 11), 15, 0, 11));
+    clickNode(nav(h, 'Next'));
+    h.respond(last(h), pageValue(all.slice(11), 15, 11, null));
+    clickNode(nodeByText(h, 'dss-period', '7D'));
+    assert.deepEqual(last(h).args, { period: '7d', offset: 0, limit: 11 });
+    await h.lifecycle.destroy();
+    // Vehicles and Finance are unchanged.
+    h = await openHarness();
+    clickNode(h.part('dss-widget'));
+    h.respond(last(h), overviewValue(FULL_SUMMARY));
+    clickNode(nodeByText(h, 'dss-area', 'Vehicles'));
+    assert.equal(last(h).args.limit, 8);
+    h.respond(last(h), pageValue([vehicleItem('1', 'BT-5', 2)], 1, 0, null));
+    clickNode(nodeByText(h, 'dss-area', 'Finance'));
+    assert.equal(last(h).operation, 'finance');
+    assert.equal(last(h).args.limit, 8);
+    await h.lifecycle.destroy();
 });
 
 async function run() {

@@ -1,5 +1,7 @@
     // Installed client artwork only. Compact files are nation-qualified, while native
-    // VehicleImage portraits use the normalized, nationless descriptor name.
+    // VehicleImage portraits use the normalized, nationless descriptor name. Portrait files normally replace '-' by '_'
+    // (r06_t_28.png) but a few keep it (r174_bt-5.png), so both spellings are accepted and the client's own resource
+    // table decides which one exists.
     var failedNativeURLs = [], nativeImageListeners = [], pendingNativeURLs = Object.create(null);
 
     function nativeImageURLs(path) {
@@ -11,7 +13,25 @@
             for (var i = 0; i < last; i++) { branch = branch[keys[i]]; }
             url = branch[keys[last]]();
         } catch (error) { /* The client may not expose this key. */ }
-        return url === 'img://' + archivePath ? [url, fallback] : [fallback];
+        return sameResource(url, archivePath) ? [url, fallback] : [fallback];
+    }
+
+    function sameResource(url, archivePath) {
+        return typeof url === 'string' && url.indexOf('img://gui/maps/icons/') === 0 &&
+            url.replace(/-/g, '_') === 'img://' + archivePath.replace(/-/g, '_');
+    }
+
+    function portraitURLs(key) {
+        var variants = [key.replace(/-/g, '_')], urls = [];
+        if (variants[0] !== key) { variants.push(key); }
+        ['x190x152', 'x120x96'].forEach(function (size) {
+            variants.forEach(function (variant) {
+                nativeImageURLs('vehicle/' + size + '/' + variant).forEach(function (url) {
+                    if (urls.indexOf(url) === -1) { urls.push(url); }
+                });
+            });
+        });
+        return urls;
     }
 
     function vehicleArtworkURLs(vehicle, detail) {
@@ -21,7 +41,7 @@
         if (detail) {
             var key = name[2].toLowerCase();
             if (key === 'constructor' || key === 'prototype') { return []; }
-            return nativeImageURLs('vehicle/x190x152/' + key).concat(nativeImageURLs('vehicle/x120x96/' + key));
+            return portraitURLs(key);
         }
         var compact = name[1] + '-' + name[2];
         return nativeImageURLs('vehicle/contour/' + compact).concat(nativeImageURLs('vehicle/small/' + compact));

@@ -13,6 +13,8 @@
 .dss-history-list .dss-row-body .dss-cell { line-height: 20rem; }
 .dss-history-list .dss-row-body .dss-history-date { line-height: 15rem; }
 .dss-history-day, .dss-history-time, .dss-history-list .dss-vehicle-tier { display: block; }
+/* Date above time: a flex column keeps the two lines apart in Gameface (block spans inside the span cell ran together). */
+.dss-history-list .dss-history-date { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 .dss-history-time, .dss-history-list .dss-vehicle-tier {
     color: #b4b2a7;
     font-size: 11rem;

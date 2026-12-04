@@ -13,7 +13,7 @@
 
 /* ---- Icons --------------------------------------------------------------------------------------------------- */
 .dss-ico {
-    display: inline-block;
+    display: block;
     flex: 0 0 auto;
     width: 16rem;
     height: 16rem;
@@ -44,7 +44,7 @@
 .dss-head-right { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; }
 /* States the scope of the data (the session since the last reset), not a live feed. */
 .dss-state {
-    display: inline-block;
+    display: block;
     margin-right: 8rem;
     padding: 1rem 9rem;
     border: 1px solid rgba(228, 163, 83, .55);
@@ -131,10 +131,10 @@
     box-shadow: inset 0 0 0 1rem rgba(255, 255, 255, .04);
 }
 .dss-hero-wn8 .dss-value { font-size: 36rem; line-height: 40rem; margin-top: 3rem; font-weight: 700; }
-.dss-hero-wnx { flex: 16 1 0; border-top-color: rgba(255, 255, 255, .16); border-style: dashed; background: rgba(255, 255, 255, .02); }
+.dss-hero-wnx { flex: 16 1 0; border-top-color: rgba(255, 255, 255, .16); border-style: solid; background: rgba(255, 255, 255, .02); }
 .dss-hero-wnx .dss-value { font-size: 20rem; }
 .dss-chip {
-    display: inline-block;
+    align-self: flex-start;
     margin-top: 2rem;
     padding: 1rem 10rem;
     border: 1px solid currentColor;
@@ -148,7 +148,7 @@
 /* Win-rate ring: one hundred hairline ticks packed into a continuous 6rem band around a 76rem circle (a neutral track
  * with the winning share lit from twelve o'clock). The exact percentage is the value printed in the centre, so the ring
  * stays readable even if rotated boxes were not drawn. */
-.dss-hero-rate .dss-value { position: absolute; left: 0; right: 0; top: 41rem; margin-top: 0; text-align: center; font-size: 17rem; line-height: 22rem; }
+.dss-hero-rate .dss-value { position: absolute; left: 0; right: 0; top: 41rem; margin-top: 0; text-align: center; font-size: 14rem; line-height: 22rem; }
 .dss-ring { position: absolute; left: 50%; top: 18rem; width: 70rem; height: 70rem; margin-left: -35rem; }
 .dss-tick {
     position: absolute;
@@ -181,9 +181,8 @@
 .dss-res-draw { background: rgba(138, 140, 132, .07); }
 .dss-pill { position: relative; padding-left: 21rem; text-align: left; border-radius: 10rem; }
 .dss-res-ico { position: absolute; left: 4rem; top: 4rem; width: 15rem; height: 15rem; }
-.dss-vehicle { display: inline-block; max-width: 116rem; vertical-align: middle; }
+.dss-vehicle { max-width: 116rem; vertical-align: middle; }
 .dss-class {
-    display: inline-block;
     margin-left: 6rem;
     padding: 0 5rem;
     border: 1px solid rgba(255, 255, 255, .20);
@@ -204,7 +203,7 @@
 .dss-fin-main .dss-value { font-size: 26rem; line-height: 30rem; font-weight: 700; }
 .dss-hero.dss-stat-net-up { border-top-color: #779a51; background: linear-gradient(180deg, rgba(119, 154, 81, .16), rgba(255, 255, 255, .025) 70%); }
 .dss-hero.dss-stat-net-down { border-top-color: #a65348; background: linear-gradient(180deg, rgba(166, 83, 72, .18), rgba(255, 255, 255, .025) 70%); }
-.dss-stat-reserve { border-style: dashed; background: rgba(255, 255, 255, .02); }
+.dss-stat-reserve { border-style: solid; background: rgba(255, 255, 255, .02); }
 .dss-stat-reserve .dss-label { color: #b4b2a7; }
 .dss-expense-label { position: relative; padding-left: 26rem; }
 .dss-expense-label .dss-ico { position: absolute; left: 0; top: 2rem; width: 18rem; height: 18rem; }

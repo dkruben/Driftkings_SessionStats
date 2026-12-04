@@ -21,9 +21,13 @@ CSS = build_wotmod.GAMEFACE_ARCHIVE + 'widget.css'
 # Phase 15C.7 deliberately changed the assembled Finance presentation (b6dc6112..., 89123 bytes and 3f437d4a..., 40346 bytes).
 # Phase 15C.8 deliberately changes the assembled output again: the adaptive panel geometry (layout.js, placement.js, constants),
 # weighted column widths and the roomy text steps (styles/adaptive.css). The two values below are the intentional new pins.
+# Phase 16H.2/16H.3 deliberately remove the Gameface-unsupported display:inline-block, max-width:none and dashed border values (16H.3 also adds align-self to .dss-chip; 16H.5 drops the DSSWarhelios @font-face and base.css for the native Warhelios family) (previous pins,
+# the alpha.12-ui.2 candidate: 9eff366f..., 96902 bytes and e56a0b57..., 46276 bytes).
+# Phase 17.1 deliberately changes the assembled output (ring label box and readable colour, History date/time and Finance value/coverage flex columns,
+# portrait scale). Reviewed diff against the alpha.12-ui.3 candidate (previous pins b55b4b38..., 96895 bytes and 638d75b3..., 45748 bytes).
 PIN = {
-    JS: ('9eff366fa0555821fbecbdca979f4565ebc07652710c1b196c146aa2d7dd6b4a', 96902),
-    CSS: ('e56a0b57e2cc0da01a948f6b2db79c94842d722903d17c027df06cfadd553dfd', 46276),
+    JS: ('b705beb072a4b8f3429cacf0a96026d6212e068ca6e0f06d76ad904fc4da6a8a', 101393),
+    CSS: ('0e1127be7b2f6459b12fc643a72d4d1bcb2b771e83db908d4069ce4f3c908b4f', 46693),
 }
 
 
@@ -106,7 +110,7 @@ class OrderTests(unittest.TestCase):
 
     def test_css_cascade_order_is_preserved(self):
         css = build_wotmod.assemble_gameface(CSS).decode('utf-8')
-        markers = ['@font-face', '.dss-widget {', '.dss-panel {', '.dss-content {', '.dss-head {', '.dss-area {',
+        markers = ['.dss-widget {', '.dss-panel {', '.dss-content {', '.dss-head {', '.dss-area {',
                    '.dss-row {', '.dss-stat {', '.dss-pagerbar {', '\n.dss-footer {', '.dss-stat-net-up',
                    '.dss-ico-nav-overview {', '/* Phase 14C premium theme', '/* Phase 15C.8 adaptive panel']
         positions = [css.index(marker) for marker in markers]

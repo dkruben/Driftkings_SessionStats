@@ -35,7 +35,7 @@
     display: block;
     flex: 1 1 auto;
     min-width: 0;
-    max-width: none;
+    max-width: 100%;
     padding: 0;
 }
 .dss-vehicle-name-text {
@@ -51,10 +51,10 @@
 .dss-vehicle-detail .dss-vehicle-identity { flex: 1 1 auto; }
 .dss-vehicle-detail .dss-vehicle-art { width: 100rem; height: 80rem; margin-right: 10rem; overflow: hidden; }
 .dss-vehicle-detail .dss-vehicle-art .dss-native-vehicle-image {
-    width: 136%;
-    height: 136%;
-    left: -18%;
-    top: -18%;
+    width: 126.7%;
+    height: 152%;
+    left: -12%;
+    top: -34%;
 }
 .dss-vehicle-detail .dss-vehicle-art-fallback { width: 30rem; height: 30rem; }
 .dss-vehicle-detail-name {

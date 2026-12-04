@@ -60,7 +60,7 @@
         var wanted = panelOpen ? wantedQuery() : null;
         root.className = panelOpen ? 'dss-widget dss-open' : 'dss-widget';
         root.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
-        stateChip.style.display = period === 'current' ? 'inline-block' : 'none';
+        stateChip.style.display = period === 'current' ? 'block' : 'none';
         periodSummary.textContent = periodSummaryText();
         periodButtons.forEach(function (item, index) {
             item.node.className = 'dss-period' + (index === 0 ? ' dss-period-first' : '') +

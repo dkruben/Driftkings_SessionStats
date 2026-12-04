@@ -50,6 +50,30 @@
         pump();
     }
 
+    // ---- Mouse wheel -----------------------------------------------------------------------------
+    // Native Gameface reports a positive deltaY for wheel-up (the browser convention is the opposite) and a positive legacy
+    // wheelDelta for wheel-up everywhere. The proven SettingsLab scroll areas apply fixed wheel steps themselves, so the same
+    // rule is used here: wheel-up moves toward the top, wheel-down toward the end, and only movement that happens is consumed.
+    function wheelDirection(event) {
+        var delta = Number(event.deltaY), legacy;
+        if (isFinite(delta) && delta !== 0) { return delta > 0 ? 1 : -1; }
+        legacy = Number(event.wheelDelta);
+        return legacy > 0 ? 1 : legacy < 0 ? -1 : 0;
+    }
+    function onContentWheel(event) {
+        if (stopped || event.defaultPrevented) { return; }
+        var direction = wheelDirection(event);
+        if (direction === 0) { return; }
+        var max = Math.max(0, content.scrollHeight - content.clientHeight);
+        var step = 60 * (anchor && finite(anchor.unit) && anchor.unit > 0 ? anchor.unit : 1);
+        var next = Math.max(0, Math.min(max, content.scrollTop - direction * step));
+        if (Math.abs(next - content.scrollTop) < 0.5) { return; }
+        content.scrollTop = next;
+        if (event.preventDefault) { event.preventDefault(); }
+        if (event.stopPropagation) { event.stopPropagation(); }
+        if (typeof viewEnv !== 'undefined' && viewEnv && viewEnv.setEventHandled) { viewEnv.setEventHandled(); }
+    }
+
     // ---- Panel actions -------------------------------------------------------------------------
     function onWidgetClick() {
         if (stopped) { return; }

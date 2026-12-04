@@ -198,12 +198,12 @@
                 openVehicle(id);
             });
             cell(row, FINANCE_VEHICLE_COLUMNS[1], formatNumber(sum.battles));
-            var grossCell = cell(row, FINANCE_VEHICLE_COLUMNS[2], '');
+            var grossCell = cell(row, FINANCE_VEHICLE_COLUMNS[2], '', 'dss-fin-stack');
             financeTone(add(grossCell, 'span', 'dss-fin-table-value', creditText(gross.value)), gross.value, 'income');
             add(grossCell, 'span', 'dss-fin-table-caption', ofText(gross.eligible_battles, sum.battles));
             financeTone(cell(row, FINANCE_VEHICLE_COLUMNS[3], creditText(matched.total_expenses)),
                 matched.total_expenses, 'cost');
-            var netCell = cell(row, FINANCE_VEHICLE_COLUMNS[4], '');
+            var netCell = cell(row, FINANCE_VEHICLE_COLUMNS[4], '', 'dss-fin-stack');
             financeTone(add(netCell, 'span', 'dss-fin-table-value', creditText(net.value, true)), net.value, 'signed');
             add(netCell, 'span', 'dss-fin-table-caption', ofText(net.eligible_battles, sum.battles));
             cell(row, FINANCE_VEHICLE_COLUMNS[5], ofText(matched.battles, sum.battles));

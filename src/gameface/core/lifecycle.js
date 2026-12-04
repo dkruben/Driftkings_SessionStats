@@ -11,6 +11,8 @@
         if (sizeObserver) { sizeObserver.disconnect(); }
         retry.removeEventListener('click', retryCard);
         root.removeEventListener('click', onWidgetClick);
+        searchInput.removeEventListener('input', onSearchInput);
+        content.removeEventListener('wheel', onContentWheel);
         window.removeEventListener('resize', scheduleLayout);
         doc.removeEventListener('transitionend', scheduleLayout, true);
         source.dispose();
@@ -22,6 +24,7 @@
     try {
         render('Loading…', null, false);
         root.addEventListener('click', onWidgetClick);
+        content.addEventListener('wheel', onContentWheel);
         window.addEventListener('resize', scheduleLayout);
         doc.addEventListener('transitionend', scheduleLayout, true);
         searchInput.addEventListener('input', onSearchInput);

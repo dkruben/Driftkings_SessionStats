@@ -1,6 +1,17 @@
 # Status
 
-## Accepted baseline
+## Accepted baseline (Phase 17.9, 2026-12-04): DSS 0.1.0-alpha.12-ui.8 + DGI poc.16
+
+- Accepted as the **internal functional baseline for continued development**, replacing alpha.10-finance.1. It is not a public release, not a WGMods submission or approval, and not a claim of exhaustive multi-realm compatibility.
+- DSS `net.driftkings.sessionstats.wotmod` 0.1.0-alpha.12-ui.8: 492,980 B, SHA-256 `164616a03b375beab36043043ce3278cd5d394177eb3cae2af7724e4c765e514`, 68 entries (installed on NA 2.4.2.1). DGI `net.driftkings.gameface_poc.wotmod` poc.16: 213,941 B, SHA-256 `7adf08081f8d776842488c96b0aa7f5a2aad30a14cccfcecabe0c624e5a136ed`, byte-identical since Phase 17.2.
+- Automated results (archived runs): Python 2.7 353 tests OK; Python 3 353 tests OK (2 skipped, as before); Node harness 127/127; Gameface assembly verification passed. Synthetic tests do not establish native rendering.
+- Native NA validation (owner-confirmed; no independent visual verification is claimed): ui.7 passed seven checks (History pagination of 11, scrolling, Finance, panel operation); ui.8 passed ten smoke checks (panel open, Vehicles tab, T-28 and BT-5 search, clearing, tab switching, repeated open/close, search after reopening, normal close and shutdown, game.log preservation). Independent log review of the ui.8 session (04:04:43-04:06:45): 22 requests all published, no tracebacks or JS exceptions, no resource failures, listener unsubscribed, DGI `errors=0`, `live=0`, collector disposed, monitor `Normal exit`, storage unchanged.
+- Phase 17 scope completed: Gameface compatibility fixes, native Warhelios font, premium visual refinements, adaptive placement, vehicle portrait resolver, readability refinements, native wheel direction, History pagination (11 per page), search listener disposal, DGI capability consolidation (3 local commits), DSS consolidation commit.
+- Known limitations (documented, not blockers): deferred native portrait filename capitalisation (`a118_m4_thunderbolt_CN`); generic fallback for vehicles without supported native portraits; minor cosmetic alignment differences; incomplete legacy DGI test suites that need missing helpers; the historical hang root cause remains undetermined; native acceptance limited to NA; fixed History pagination of 11 battles per page; existing native Gameface limitations.
+- Phase 18 readiness: next development phase is WNX (not started). Preserve the validated WN8 calculations, statistical contracts, collector behaviour, persistence and account isolation, financial calculations and coverage, and the native Gameface presentation. Progression, personalization and further visual work remain future work.
+- Rollback packages and evidence are preserved in E:\DK_Archive\SessionStats\rollback and E:\DK_Archive\SessionStats\evidence (ui.3 to ui.7 and alpha.10-finance.1).
+
+## Previous accepted baseline (superseded in Phase 17.9)
 
 - Version `0.1.0-alpha.10-finance.1`, 306,320 bytes, SHA-256 `304a196aa8b8fd22af25bb5bd8ffdb47c902ba5298869e9ce06e3f5b0ea2e0c3`
   (`dist\alpha.10-finance.1\`). Rollback: `0.1.0-alpha.9-finance.1`, SHA-256 `3612965569cf0cd7dfc2c6c7e8380ff0d38762c14948305378c1b2156b0f70de`.
@@ -55,6 +66,41 @@
   Python 2.7) and 119 harness tests passed. The three Phase 15C.3 probe files were archived to
   `E:\DK_Archive\SessionStats\research\phase15c3-probes\` (`prototype\mod_driftkings_sessionstats_probe15c3.py`,
   `prototype\native_visual_probe.js`, `tests\test_native_visual_probe.js`, with `SHA256SUMS.txt`).
+
+## Candidate 0.1.0-alpha.12-ui.8 (ACCEPTED as the internal functional baseline in Phase 17.9; see the top of this file)
+
+- `build\0.1.0-alpha.12-ui.8\net.driftkings.sessionstats.wotmod`: 492,980 B, SHA-256 `164616a03b375beab36043043ce3278cd5d394177eb3cae2af7724e4c765e514`, 68 entries, ZIP CRC ok. Differs from ui.7 only in `meta.xml`, `hangar.js` (101,393 B, `b705beb0...`) and the `colors_default.pyc` timestamp (code identical).
+- Change: `core/lifecycle.js` dispose() removes the `input` listener that mount registers on the search input. Every other widget-owned listener and both observers were already symmetric.
+
+## Candidate 0.1.0-alpha.12-ui.7 (installed in Phase 17.7; owner-confirmed natively; superseded by ui.8)
+
+- `build\0.1.0-alpha.12-ui.7\net.driftkings.sessionstats.wotmod`: 492,915 B, SHA-256 `f17a185b4de1a6db5c485531fda882461975ed6491bcf553432945f8a3ef04f5`, 68 entries. Differs from ui.6 only in `meta.xml`, `hangar.js` (101,328 B, `3469ae1e...`) and the `colors_default.pyc` timestamp.
+- Change: the History view requests and pages 11 battles per page (`HISTORY_PAGE` in `core/constants.js`, used by `core/requests.js` and the pager in `components/lists.js`) instead of the shared 8; 11 rows of 36 rem fit the roomy 900x600 content region (about 412 rem), 12 would overflow. Vehicles and Finance keep 8. Backend limit (1..50) and the 60 KiB payload budget unchanged.
+- Rollback copies: ui.6 in E:\DK_Archive\SessionStats\rollback\phase17_7-preinstall, ui.7 in E:\DK_Archive\SessionStats\rollback\phase17_8-preinstall.
+
+## Candidate 0.1.0-alpha.12-ui.6 (installed in Phase 17.6; replaced by ui.7 in Phase 17.7; native session 03:34-03:40 clean; wheel acceptance by the owner pending; NOT promoted)
+
+- `build\0.1.0-alpha.12-ui.6\net.driftkings.sessionstats.wotmod`: 492,327 B, SHA-256 `fc726287ba5f7a6cbaa2cc2954842226a006fe49616d2ccdfe33c142d81c99a3`, 68 entries, ZIP CRC ok. Differs from ui.5 only in `meta.xml`, `hangar.js` (100,740 B, `3a423ff2...`) and the `colors_default.pyc` timestamp (code identical); `widget.css` and every Python code object are unchanged.
+- Defect (owner, ui.5): wheel up scrolled the panel down and vice versa. DSS had no wheel handler and relied on native `overflow-y: auto`. Fix (`core/interaction.js`, `core/lifecycle.js`): one `wheel` listener on `.dss-content`, using the SettingsLab convention (positive `deltaY` or `wheelDelta` = wheel-up; `scrollTop` decreases for up, increases for down), fixed 60-unit step, clamped, only consumed when it moves; removed on dispose. Native behaviour of the correction is NOT yet validated.
+- State summary: ui.5 = previously installed, natively validated apart from the wheel; ui.6 = installed, synthetic tests only; rollback copy of ui.5 in `E:\DK_Archive\SessionStats\rollback\phase17_6-preinstall\`; accepted functional baseline = alpha.10-finance.1 until the owner promotes a candidate. Known limitations: deferred portrait `a118_m4_thunderbolt_CN` capitalisation, vehicles without native portraits, minor cosmetic alignment differences, incomplete legacy DGI tests, undetermined historical hang cause, NA-only native validation.
+
+## Candidate 0.1.0-alpha.12-ui.5 (installed Phase 17.5; native session of 2026-12-04 03:11-03:15 clean and visually accepted except the inverted mouse wheel; replaced by ui.6 in Phase 17.6; NOT promoted)
+
+- `build\0.1.0-alpha.12-ui.5\net.driftkings.sessionstats.wotmod`: 490,675 B, SHA-256 `e13b7b834e602c4044a0f9d977513439e82175cbb9b9ef12c5315b52f6a62367`, 68 entries, ZIP CRC ok. Differs from ui.4 only in `meta.xml`, `hangar.js` (99,088 B, `046ac308...`), `widget.css` (46,693 B, `0e1127be...`) and the `colors_default.pyc` timestamp (code identical); all other 64 entries and all Python code objects are identical, so statistics, economics, collector and persistence are unchanged. Source manifest digest `be5930da...` (LF-normalised, 129 files) in `E:\DK_Archive\SessionStats\candidates\phase17_4\`.
+- Contents: generic portrait resolver (dash/underscore spellings, Phase 17.3); readable colour lift for the Vehicles-list and detail win-rate text; smaller win-rate label (14rem) on the tick ring of the vehicle detail. Known and deferred: portrait `a118_m4_thunderbolt_CN.png` (case-preserving file name; native `R` keys keep case, so the lower-cased descriptor cannot match without enumerating the resource table, which is unverified natively).
+- State summary: ui.4 = functionally validated, previously installed (Phases 17.2-17.4); ui.5 = built, synthetically verified and INSTALLED (Phase 17.5; rollback copy of ui.4 in `E:\DK_Archive\SessionStats\rollback\phase17_5-preinstall\`), native acceptance pending; accepted functional baseline = alpha.10-finance.1 until the owner promotes a candidate. Synthetic tests do not establish native rendering.
+
+## Candidate 0.1.0-alpha.12-ui.4 (installed Phase 17.2 until replaced by ui.5 in Phase 17.5; functionally validated in Phase 17.3 (runtime, storage, owner visual checklist); NOT promoted)
+
+- Installed on NA since Phase 17.2: ui.4 (byte-identical to the build below), replacing ui.3 (487,537 B, `91c166ba...`; rollback copy in `E:\DK_Archive\SessionStats\rollback\phase17_2-preinstall\`), with DGI poc.16 unchanged. ui.4 has no native validation yet; do not read it as accepted. Phase 17 functional validation of ui.3 (one Random Battle, accepted once; economics, persistence, account isolation, normal exits) is recorded in `E:\DK_Archive\SessionStats\investigations\phase17\`; the accepted functional baseline stays alpha.10-finance.1 until the owner promotes a candidate.
+- `build\0.1.0-alpha.12-ui.4\net.driftkings.sessionstats.wotmod`: 489,616 B, SHA-256 `b2686c744bfb6b7e533ca2860cd34bd30eb20b5b8b149888b4323ccc697a2c74`, 68 entries; only `meta.xml`, `hangar.js`, `widget.css` and the `colors_default.pyc` timestamp differ from ui.3. Refinements: ring label, History date/time, Finance value/coverage, detail portrait scale (see CHANGELOG). Synthetic tests only (Python 2.7/3: 352 each, Node harness 122); native rendering unverified.
+
+## Candidate 0.1.0-alpha.12-ui.3 (Phases 16H.2-16H.6; INSTALLED on NA 2.4.2.1 on 2026-12-04, awaiting Phase 17 native validation; not promoted)
+
+- Phase 16H.6: the exact verified package below replaced ui.2 in `mods\2.4.2.1` of the NA client (rollback copy of ui.2 in `E:\DK_Archive\SessionStats\rollback\phase16h6-preinstall\`). The game has not been launched since; nothing is validated natively.
+
+- The working tree (uncommitted) has Gameface compatibility corrections (unsupported `inline-block`, `max-width: none`, dashed borders; WN8 chip sizing) and native Warhelios font reuse (no `@font-face`, no `styles/base.css`); they are in ui.3, not in ui.2.
+- `build\0.1.0-alpha.12-ui.3\net.driftkings.sessionstats.wotmod` (487,537 B, SHA-256 `91c166ba70cd81d75002c2a36ffc7c06f8201d3a7a3c77a779bc42a8bd8b58cc`, 68 entries) was built and verified with `--compare-sources`; a copy is archived outside the repository. This is the package now installed on NA; nothing was published to `dist`. Native rendering of Warhelios and of the other changes is unverified. Tests: Python 2.7 and 3 suites (352 each) and the Node harness (120) pass; they are synthetic.
 
 ## Alpha.12 final visual candidate (Phase 16C, awaiting native validation)
 
