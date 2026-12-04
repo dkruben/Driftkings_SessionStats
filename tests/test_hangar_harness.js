@@ -287,7 +287,7 @@ function card(overrides) {
         revision: '1', as_of: 1700000000,
         session: { type: 'current', started_at: 1699990000, generated_at: 1699990000 },
         summary: summary(4, 25, { value: 1694.96, eligible_battles: 4, total_battles: 4, coverage: 1 }),
-        ratings: { wn8: 'available', wnx: 'assistance_unavailable' },
+        ratings: { wn8: 'available', wnx: 'missing' },
         periods: ['current', '6h', '24h', '7d']
     }, overrides);
 }

@@ -153,7 +153,7 @@ GUI_ASSETS = (
 # Never packaged: tests, fixtures, player histories, caches, external rating tables, debug output.
 FORBIDDEN = re.compile(r'(^|/)(tests?|fixtures?|history|cache|debug|__pycache__)(/|$)|'
                        r'(_expected|wn8|wnx|xvm)[^/]*\.json|\.(log|lock|previous|bak|wotreplay)$', re.I)
-VERSION = re.compile(r'\A0\.1\.0-alpha\.\d+(-(widget|ui|compat|storage|finance)\.\d+)?\Z')
+VERSION = re.compile(r'\A0\.1\.0-alpha\.\d+(-(widget|ui|compat|storage|finance|wnx)\.\d+)?\Z')
 MARKER = 'driftkings_sessionstats'
 
 
@@ -295,7 +295,7 @@ def generated_module_source():
 def build(version, output_dir):
     check_interpreter()
     if not VERSION.match(version):
-        fail('version must look like 0.1.0-alpha.N or 0.1.0-alpha.N-widget.N or 0.1.0-alpha.N-ui.N or 0.1.0-alpha.N-finance.N, got %r' % version)
+        fail('version must look like 0.1.0-alpha.N or 0.1.0-alpha.N-widget.N or 0.1.0-alpha.N-ui.N or 0.1.0-alpha.N-finance.N or 0.1.0-alpha.N-wnx.N, got %r' % version)
     output_dir = os.path.abspath(output_dir)
     target = os.path.join(output_dir, PACKAGE_NAME)
     if os.path.exists(target):

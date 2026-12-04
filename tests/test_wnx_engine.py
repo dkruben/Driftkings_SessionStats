@@ -178,19 +178,44 @@ class AggregationTests(unittest.TestCase):
         self.assertEqual((result['eligible_battles'], result['total_battles']), (1, 2))
 
 
-class DisabledStateTests(unittest.TestCase):
-    def test_production_calculate_is_disabled_even_with_a_table(self):
-        self.assertIsNone(ratings.CONFIRMED_WNX_POLICY)
-        rows = [battle(1, radio=300, track=0, stun=0)]
-        result = ratings.calculate('wnx', rows, TABLE)
-        self.assertEqual(result, {'value': None, 'eligible_battles': 0, 'total_battles': 1, 'coverage': 0.})
-        self.assertIsNone(ratings.calculate('wnx', rows, TABLE, overall=False)['value'])
+class ProductionPolicyTests(unittest.TestCase):
+    """Phase 18.2: production WNX uses the owner-authorized radio_track policy (not publisher-confirmed)."""
 
-    def test_statistics_summary_reports_wnx_unavailable(self):
-        rows = [battle(1), battle(2, vehicle='202', damage=2000, radio=200)]
+    def test_selected_policy_is_radio_track_with_an_honest_basis(self):
+        self.assertEqual(ratings.SELECTED_WNX_POLICY, POLICY_A)
+        self.assertEqual(ratings.WNX_POLICY_BASIS, 'owner_authorized_evidence_supported')
+        self.assertFalse(hasattr(ratings, 'CONFIRMED_WNX_POLICY'))
+
+    def test_production_calculate_matches_the_selected_policy_and_scope(self):
+        rows = [battle(1, radio=300, track=0, stun=0)]
+        for overall in (True, False):
+            self.assertEqual(ratings.calculate('wnx', rows, TABLE, overall),
+                             ratings.calculate_with_policy(POLICY_A, rows, TABLE, overall))
+        self.assertEqual(ratings.calculate('wnx', rows, TABLE, False)['value'],
+                         reference(1200, 2, 2, 300, EXPECTED_A, False))
+        self.assertEqual(ratings.calculate('wnx', rows, TABLE, True)['value'],
+                         reference(1200, 2, 2, 300, EXPECTED_A, True))
+
+    def test_without_a_table_wnx_is_unavailable_with_zero_coverage(self):
+        rows = [battle(1, radio=300, track=0, stun=0)]
+        self.assertEqual(ratings.calculate('wnx', rows, None),
+                         {'value': None, 'eligible_battles': 0, 'total_battles': 1, 'coverage': 0.})
+
+    def test_disabling_the_policy_makes_wnx_unavailable_again(self):
+        saved = ratings.SELECTED_WNX_POLICY
+        self.addCleanup(setattr, ratings, 'SELECTED_WNX_POLICY', saved)
+        ratings.SELECTED_WNX_POLICY = None
+        result = ratings.calculate('wnx', [battle(1)], TABLE)
+        self.assertEqual((result['value'], result['eligible_battles']), (None, 0))
+
+    def test_statistics_summary_carries_wnx_with_coverage(self):
+        rows = [battle(1), battle(2, vehicle='202', damage=2000, radio=200), battle(3, vehicle='999')]
         summary = statistics.aggregate(rows, {'wnx': TABLE, 'wn8': None})
-        self.assertIsNone(summary['wnx']['value'])
-        self.assertEqual(summary['wnx']['eligible_battles'], 0)
+        self.assertEqual((summary['wnx']['eligible_battles'], summary['wnx']['total_battles']), (2, 3))
+        self.assertAlmostEqual(summary['wnx']['coverage'], 2 / 3.)
+        self.assertEqual(summary['wnx']['value'], reference_total(
+            [(1200, 2, 2, 300, EXPECTED_A), (2000, 2, 2, 200, EXPECTED_B)]))
+        self.assertIsNone(summary['wn8']['value'])
 
     def test_empty_history_has_no_value_and_no_coverage(self):
         self.assertEqual(ratings.calculate('wnx', [], TABLE),

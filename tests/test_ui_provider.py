@@ -54,7 +54,7 @@ class ProviderTests(unittest.TestCase):
         self.assertIs(self.provider._data.sessions, self.collector.sessions)
         self.cache_wn8([1, 2])
         rated = self.run_request('overview', period='7d')
-        self.assertEqual(rated['ratings'], {'wn8': 'available', 'wnx': 'assistance_unavailable'})
+        self.assertEqual(rated['ratings'], {'wn8': 'available', 'wnx': 'missing'})
         self.assertEqual(rated['summary']['wn8']['eligible_battles'], 2)
         self.assertIsNone(rated['summary']['wnx']['value'])
         self.assertEqual(self.run_request('card', period='24h')['summary']['wn8']['coverage'], 1)

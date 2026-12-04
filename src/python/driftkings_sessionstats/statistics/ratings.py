@@ -21,13 +21,18 @@ ACTUAL = {
     'wn8': ('damage_dealt', 'kills', 'spotted', 'defence_points'),
     'wnx': ('damage_dealt', 'kills', 'spotted'),
 }
-# WNX assistance input policies (Phase 9B). Each policy names the native stored fields it sums. No policy is
-# confirmed as the official WNX definition, so production WNX is disabled (CONFIRMED_WNX_POLICY is None).
+# WNX assistance input policies (Phase 9B). Each policy names the native stored fields it sums.
 WNX_POLICIES = {
     'radio_track': ('assistance_spotting', 'assistance_tracking'),
     'radio_track_stun': ('assistance_spotting', 'assistance_tracking', 'assistance_stun'),
 }
-CONFIRMED_WNX_POLICY = None
+# Production policy (Phase 18.2). radio_track is OWNER-AUTHORIZED and evidence-supported: Wargaming's per-vehicle
+# assistance is radio plus tracking, the native client's own total (damageAssisted) is radio plus tracking, and the
+# unicum.gg implementation sums only radio and tracking. It is NOT confirmed by the Tomato.gg publisher, whose
+# clarification is still pending. Stun, smoke and inspire assistance are excluded; they stay stored for other
+# statistics. Setting this to None disables WNX again.
+SELECTED_WNX_POLICY = 'radio_track'
+WNX_POLICY_BASIS = 'owner_authorized_evidence_supported'
 # Rounding by scope (Phase 9A): a single battle and a single vehicle use overall=False; a session or period
 # aggregate uses overall=True. Callers pass the flag explicitly, so the scope is visible at each call site.
 WNX_FORMULA_VERSION = 'sessionstats-wnx-internal-1'
@@ -208,8 +213,12 @@ def wnx_assistance(row, policy):
     if policy not in WNX_POLICIES:
         raise ValueError('unknown WNX assistance policy')
     values = [row.get(field) for field in WNX_POLICIES[policy]]
-    if None in values:
-        return None
+    for value in values:
+        # Missing or invalid (non-numeric, boolean, negative, non-finite) makes the battle ineligible.
+        if value is None or isinstance(value, bool) or type(value) not in models.INTEGER + (float,):
+            return None
+        if not 0 <= value <= models.MAX_SAFE:
+            return None
     return sum(values)
 
 
@@ -256,9 +265,10 @@ def _calculate(metric, records, table, overall, policy):
 
 
 def calculate(metric, records, table=None, overall=True):
-    """Production entry point. WNX is disabled while no assistance policy is confirmed, and it returns None
-    with zero eligible battles even when a table is supplied."""
-    policy = CONFIRMED_WNX_POLICY if metric == 'wnx' else None
+    """Production entry point. WNX uses SELECTED_WNX_POLICY; with no policy (None) or no table it returns None
+    with zero eligible battles. Callers choose the scope explicitly: overall=False for one battle or one vehicle,
+    overall=True for a session or period aggregate. Aggregates are never an average of battle ratings."""
+    policy = SELECTED_WNX_POLICY if metric == 'wnx' else None
     return _calculate(metric, records, table, overall, policy)
 
 

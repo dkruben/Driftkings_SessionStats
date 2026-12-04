@@ -43,21 +43,33 @@ def _dataset_identity(table):
     return meta.get('sha256'), meta.get('table_date'), meta.get('version')
 
 
-def _wnx_identity(cache):
-    """Semantic WNX identity (W1): the checksum of the normalized calculation table, with the formula and the
-    assistance policy. Raw bytes, source, import date, revision label and fallback provenance are excluded, so a
-    metadata-only change keeps numeric results valid. A changed, added or removed expected value changes the
-    checksum. The table checksum is verified when the file is loaded, which happens only when its stamp changes.
-    Corrupt state is reported as 'invalid' so results are never reused from an earlier dataset."""
+def _wnx_state(cache):
+    """The WNX dataset state: (status, expected-value table or None, semantic identity).
+
+    Identity (W1): the checksum of the normalized calculation table, with the formula and the assistance
+    definition of the dataset and the selected production policy. Raw bytes, source, import date, revision label
+    and fallback provenance are excluded, so a metadata-only change keeps numeric results valid. A changed, added
+    or removed expected value, a different formula or a different policy changes the identity. The checksum is
+    verified when the file is loaded, which happens only when its stamp changes.
+
+    Status: 'available' (usable), 'missing' (no dataset), 'invalid' (corrupt: nothing is reused from an earlier
+    dataset), 'incompatible' (the dataset's assistance definition or formula does not match this engine and the
+    selected policy) or 'disabled' (no policy selected). Anything but 'available' leaves WNX unavailable."""
+    policy = ratings.SELECTED_WNX_POLICY
     try:
         document = cache.load('wnx')
     except storage.CorruptData:
-        return 'invalid'
+        return 'invalid', None, 'invalid'
     if document is None:
-        return None
+        return 'missing', None, None
     meta = document['metadata']
-    return (meta.get('table_sha256'), meta.get('formula_version'), meta.get('assistance_definition'),
-            ratings.CONFIRMED_WNX_POLICY)
+    identity = (meta.get('table_sha256'), meta.get('formula_version'), meta.get('assistance_definition'), policy)
+    if policy is None:
+        return 'disabled', None, identity
+    try:
+        return 'available', ratings.wnx_table_for_policy(document, policy), identity
+    except ValueError:
+        return 'incompatible', None, identity
 
 
 class _Snapshot(object):
@@ -119,11 +131,16 @@ class UIDataProvider(object):
             except storage.CorruptData:
                 table, status = None, 'invalid'
             self._cache_stamp = stamp
-            self._wn8 = {'wn8': table['data']} if table else None
-            self._rating_status = {'wn8': status, 'wnx': 'assistance_unavailable'}
-            # Identity of every rating input that can change a result. Production WNX stays unavailable whatever
-            # the dataset says, because the assistance policy is unconfirmed (ratings.CONFIRMED_WNX_POLICY).
-            self._identity = (_dataset_identity(table), _wnx_identity(self.cache))
+            wnx_status, wnx_table, wnx_identity = _wnx_state(self.cache)
+            tables = {}
+            if table:
+                tables['wn8'] = table['data']
+            if wnx_table:
+                tables['wnx'] = wnx_table
+            self._wn8 = tables or None
+            self._rating_status = {'wn8': status, 'wnx': wnx_status}
+            # Identity of every rating input that can change a result.
+            self._identity = (_dataset_identity(table), wnx_identity)
             self.invalidate()
         if self._data is None:
             self._data = contract.SessionData(self._history_for_owner(), self.collector.sessions,

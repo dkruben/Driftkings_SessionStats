@@ -33,10 +33,10 @@ class RatingTests(unittest.TestCase):
             self.assertAlmostEqual(value, expected, places=8)
         radio_only = record(assistance_spotting=200, assistance_tracking=0, assistance_stun=0)
         self.assertEqual(ratings.calculate_with_policy('radio_track', [radio_only], WNX)['value'], 1268)
-        # Production WNX is disabled: the same battle and table give no value and no eligible battles.
-        disabled = ratings.calculate('wnx', [radio_only], WNX)
-        self.assertEqual(disabled, {'value': None, 'eligible_battles': 0, 'total_battles': 1,
-                                    'coverage': 0.})
+        # Phase 18.2: production WNX uses the selected radio_track policy, so it agrees with the policy entry point.
+        production = ratings.calculate('wnx', [radio_only], WNX)
+        self.assertEqual(production, {'value': 1268, 'eligible_battles': 1, 'total_battles': 1,
+                                      'coverage': 1.})
 
     def test_wnx_aggregate_weighting_and_rounding(self):
         def row(number, **changes):

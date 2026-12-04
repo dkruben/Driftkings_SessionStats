@@ -114,8 +114,8 @@ class SnapshotIdentityTests(unittest.TestCase):
         self.provider = self.ui.provider
         self.resets = {}
         self.source = os.path.join(self.root, 'official.json')
-        self._saved_policy = ratings.CONFIRMED_WNX_POLICY
-        self.addCleanup(setattr, ratings, 'CONFIRMED_WNX_POLICY', self._saved_policy)
+        self._saved_policy = ratings.SELECTED_WNX_POLICY
+        self.addCleanup(setattr, ratings, 'SELECTED_WNX_POLICY', self._saved_policy)
 
     def _write(self, rows):
         with open(self.source, 'wb') as stream:
@@ -139,12 +139,33 @@ class SnapshotIdentityTests(unittest.TestCase):
     def _request(self):
         return self.provider.request('overview', {'period': '7d'}, self.resets)
 
-    def test_installed_dataset_does_not_enable_production_wnx(self):
+    def test_installed_dataset_enables_production_wnx_under_the_selected_policy(self):
         self._import_wnx('2026-12-01')
         result = self._request()
-        self.assertEqual(result['ratings']['wnx'], 'assistance_unavailable')
+        self.assertEqual(result['ratings']['wnx'], 'available')
+        self.assertEqual(result['summary']['wnx']['eligible_battles'], 2)
+        self.assertEqual(result['summary']['wnx']['coverage'], 1.)
+        self.assertIsNotNone(result['summary']['wnx']['value'])
+
+    def test_missing_dataset_leaves_wnx_unavailable(self):
+        result = self._request()
+        self.assertEqual(result['ratings']['wnx'], 'missing')
         self.assertIsNone(result['summary']['wnx']['value'])
         self.assertEqual(result['summary']['wnx']['eligible_battles'], 0)
+
+    def test_dataset_with_another_assistance_definition_is_incompatible(self):
+        self._import_wnx('2026-12-01', definition='radio_track_stun')
+        result = self._request()
+        self.assertEqual(result['ratings']['wnx'], 'incompatible')
+        self.assertIsNone(result['summary']['wnx']['value'])
+
+    def test_dataset_for_another_formula_is_incompatible(self):
+        self._import_wnx('2026-12-01')
+        document = self.provider.cache.load('wnx')
+        document['metadata']['formula_version'] = 'other-formula'
+        with open(self.provider.cache._path('wnx'), 'wb') as stream:
+            stream.write(storage.encode(document))
+        self.assertEqual(self._request()['ratings']['wnx'], 'incompatible')
 
     def test_corrupt_wnx_dataset_fails_closed(self):
         self._import_wnx('2026-12-01')
@@ -167,7 +188,7 @@ class SnapshotIdentityTests(unittest.TestCase):
         self._import_wnx('2026-12-01')
         self._request()
         first = self.provider._cache_key('overview', '7d', {})
-        ratings.CONFIRMED_WNX_POLICY = 'radio_track_stun'
+        ratings.SELECTED_WNX_POLICY = 'radio_track_stun'
         self.provider._rating_status = None  # forces the identity to be recomputed under the new policy
         self._request()
         second = self.provider._cache_key('overview', '7d', {})
